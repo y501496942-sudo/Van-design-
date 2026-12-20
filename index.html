@@ -304,7 +304,7 @@ const defaults={
 const palette=["#b78c62","#d6c2a6","#788c80","#a7b6bf","#c7a0a0","#e0d6c5"];
 let scene,camera,renderer,controls,raycaster,mouse,threeReady=false,dragging=false,dragItem=null,dragOffset=new THREE.Vector3(),modelCache=new Map();
 const vehicleModels={
- modern:{name:"现代厢式露营车",url:"https://cdn.mint.gg/owned-artifacts/8b82eaf594f0a693ad35889a9484ca9ca02a3a133e213da355697ca0c8a1111e",L:6000,W:2200,H:1950},
+ modern:{name:"现代高顶露营车（真实GLB模型）",url:"https://www.innerscene.com/api/library/generic-high-roof-campervan-2b3b391b/download",modelLength:6.025,modelWidth:2.5,modelHeight:2.773,L:6025,W:2500,H:2773,license:"CC0"},
  classc:{name:"C 型房车",url:"https://cdn.mint.gg/owned-artifacts/cadb174deebf448581ba29dab5d3579d737fb103bfd4301682597e9e5c787ef6",L:7500,W:2400,H:2100},
  offroad:{name:"越野露营车",url:"https://cdn.mint.gg/owned-artifacts/d93e18e8c5e1b766c077aeb319e3a6d0a0f1751feb51efbfb92491b5a61cd36a",L:6000,W:2200,H:1900},
  motorhome:{name:"巴士式房车",url:"https://cdn.mint.gg/owned-artifacts/9bf14d62853eb75fd6fe4ffd64e41705b122116f5efc15fa28703e2df90a082d",L:7500,W:2400,H:2100},
@@ -999,7 +999,6 @@ function loadData(data){
 function syncDims(){$("vanL").value=state.L;$("vanW").value=state.W;$("vanH").value=state.H;$("wallT").value=state.wall}
 function loadVehicleModel(id,applyDims=true){
  const cfg=vehicleModels[id];if(!cfg)return;
- // Build the editable interior locally; no external 3D download is required for the cabin.
  if(vehicleSceneRoot&&scene){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot);vehicleSceneRoot=null}
  activeVehicleId=id;vehicleTransparent=false;
  if(applyDims){
@@ -1007,14 +1006,47 @@ function loadVehicleModel(id,applyDims=true){
   for(const it of state.items){it.x=clamp(it.x,0,Math.max(0,state.L-it.w));it.y=clamp(it.y,0,Math.max(0,state.W-it.d))}
   syncDims();
  }
- $("vehicleStatus").textContent=cfg.name+"：已切换车身尺寸，并生成对应的车头/车顶轮廓、车轮、车窗、驾驶区与内舱结构。当前是参数化概念模型，不是厂家实车3D模型或CAD；请用实车尺寸校准。";
- $("toggleVehicleShell").textContent="外部车身参考暂不可用";
- $("toggleVehicleShell").disabled=true;
+ $("vehicleStatus").textContent=cfg.url?"正在加载真实车辆外观模型…":"此车型尚未接入真实GLB模型，当前仅显示概念内舱。";
+ $("toggleVehicleShell").disabled=!cfg.url;
+ $("toggleVehicleShell").textContent="显示/隐藏真实车身";
  renderAll();
- if(threeReady){rebuild3D();focusView("interior")}
+ if(threeReady){rebuild3D();focusView("interior");loadVehicleExteriorGLB(id)}
 }
+async function loadVehicleExteriorGLB(id){
+ const cfg=vehicleModels[id];if(!cfg?.url||!scene||!threeReady)return;
+ const requestId=id;
+ try{
+  let gltf=modelCache.get(cfg.url);
+  if(!gltf){
+   gltf=await new GLTFLoader().loadAsync(cfg.url);
+   modelCache.set(cfg.url,gltf);
+  }
+  if(activeVehicleId!==requestId||!scene)return;
+  if(vehicleSceneRoot){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot)}
+  const root=gltf.scene.clone(true);
+  root.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  if(!size.x||!size.y||!size.z)throw new Error("模型尺寸无效");
+  // Normalize the published real-world dimensions to this editor's millimetre-based cabin coordinate system.
+  const sx=(cfg.L/1000)/size.x,sy=(cfg.H/1000)/size.y,sz=(cfg.W/1000)/size.z;
+  const scale=Math.min(sx,sy,sz);
+  root.scale.setScalar(scale);
+  root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  root.userData.isRealVehicleModel=true;
+  vehicleSceneRoot=root;scene.add(root);
+  $("vehicleStatus").textContent=cfg.name+"：真实GLB车身已加载（CC0公共领域模型）。外形按模型原始比例等比缩放；家具编辑仍以左侧尺寸面板为准。该模型是通用车型，不代表某厂家具体年款或认证CAD。";
+  $("toggleVehicleShell").disabled=false;
+  $("toggleVehicleShell").textContent="隐藏真实车身";
+ }catch(err){
+  console.error("Vehicle GLB load failed",err);
+  $("vehicleStatus").textContent="真实车辆模型加载失败："+(err?.message||"网络或模型格式错误")+"。已保留可编辑内舱，不会用假模型冒充。";
+  $("toggleVehicleShell").disabled=true;
+ }
+}
+
 $("vehicleCatalog").addEventListener("click",e=>{const b=e.target.closest("button[data-vehicle]");if(b)loadVehicleModel(b.dataset.vehicle,true)});
-$("toggleVehicleShell").onclick=()=>{if(!vehicleSceneRoot){$("vehicleStatus").textContent="当前使用的是本地生成的参数化内舱模型，不依赖外部车壳模型。";return}vehicleTransparent=!vehicleTransparent;vehicleSceneRoot.visible=vehicleTransparent;$("toggleVehicleShell").textContent=vehicleTransparent?"隐藏外部车身":"显示外部车身";autoSave()};
+$("toggleVehicleShell").onclick=()=>{if(!vehicleSceneRoot)return;vehicleTransparent=!vehicleTransparent;vehicleSceneRoot.visible=!vehicleTransparent;$("toggleVehicleShell").textContent=vehicleTransparent?"显示真实车身":"隐藏真实车身";autoSave()};
 $("clearVehicle").onclick=()=>{if(vehicleSceneRoot&&scene){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot)}vehicleSceneRoot=null;activeVehicleId=null;$("toggleVehicleShell").disabled=false;$("toggleVehicleShell").textContent="显示外部车身";$("vehicleStatus").textContent="已移除车型结构，当前尺寸和家具保留。";renderAll()};
 function addByType(t){const it=makeItem(t);it.x=clamp(it.x,0,state.L-it.w);it.y=clamp(it.y,0,state.W-it.d);renderAll()}
 const catalogProducts=[
