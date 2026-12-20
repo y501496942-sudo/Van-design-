@@ -592,14 +592,14 @@ function init3D(){
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,30),material("#d5d1c7"));ground.rotation.x=-Math.PI/2;ground.position.y=-.055;ground.receiveShadow=true;scene.add(ground);
   raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
   threeReady=true;
-  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();threeReady=false;show3DError(new Error("手机浏览器的 WebGL 图形上下文丢失，请刷新页面后重试"))});
+  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();threeReady=false;try{controls?.dispose()}catch(_){}try{renderer?.dispose()}catch(_){}renderer?.domElement?.remove();renderer=null;controls=null;scene=null;show3DError(new Error("手机浏览器的 WebGL 图形上下文丢失。请切换到 2D 再切回 3D，系统会尝试重新创建视口；如果仍失败，请刷新页面。"))});
   rebuild3D();animate();
   window.addEventListener("resize",resize3D);
   renderer.domElement.addEventListener("pointerdown",on3dDown);
   renderer.domElement.addEventListener("pointerup",on3dUp);
   renderer.domElement.addEventListener("pointercancel",on3dUp);
   renderer.domElement.addEventListener("pointermove",on3dMove);
- }catch(err){threeReady=false;show3DError(err)}
+ }catch(err){threeReady=false;try{controls?.dispose()}catch(_){}try{renderer?.dispose()}catch(_){}renderer?.domElement?.remove();renderer=null;controls=null;scene=null;show3DError(err)}
 }
 function clearFurniture3D(){if(!scene)return;for(const o of [...scene.children])if(o.userData?.itemId||o.userData?.vanPart){scene.remove(o);disposeObject(o)}}
 function disposeObject(o){o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose()}})}
