@@ -57,7 +57,18 @@ footer{max-width:1400px;margin:0 auto;padding:0 14px 18px;color:var(--muted);fon
 <header><div class="brand">VanDesign <small>房车空间设计工作台 · 2D / 3D</small></div><div class="status" id="saveStatus">本机自动保存</div></header>
 <main>
 <aside class="panel">
-  <h2>车厢参数</h2>
+  <h2>① 选择车型</h2>
+  <p class="hint">选择真实 3D 车型外观作为参考。车身可半透明显示，方便观察内部布局。</p>
+  <div class="library" id="vehicleCatalog">
+    <div class="library-card"><b>🚐 厢式露营车</b>现代高顶露营车<div class="library-actions"><button class="secondary" data-vehicle="modern">选择车型</button><a href="https://mint.gg/free-3d-models/modern-camper-van" target="_blank" rel="noopener">模型详情</a></div></div>
+    <div class="library-card"><b>🏕️ C 型房车</b>带额头床的房车<div class="library-actions"><button class="secondary" data-vehicle="classc">选择车型</button><a href="https://mint.gg/free-3d-models/class-c-motorhome" target="_blank" rel="noopener">模型详情</a></div></div>
+    <div class="library-card"><b>🛻 越野露营车</b>越野轮胎与车顶装备<div class="library-actions"><button class="secondary" data-vehicle="offroad">选择车型</button><a href="https://mint.gg/free-3d-models/off-road-camper-van" target="_blank" rel="noopener">模型详情</a></div></div>
+    <div class="library-card"><b>🚌 巴士式房车</b>大型一体式房车<div class="library-actions"><button class="secondary" data-vehicle="motorhome">选择车型</button><a href="https://mint.gg/free-3d-models/rv-motorhome" target="_blank" rel="noopener">模型详情</a></div></div>
+    <div class="library-card"><b>⚡ 电动露营车</b>现代圆润车身<div class="library-actions"><button class="secondary" data-vehicle="electric">选择车型</button><a href="https://mint.gg/free-3d-models/electric-camper-van" target="_blank" rel="noopener">模型详情</a></div></div>
+  </div>
+  <div class="btnrow" style="margin:8px 0"><button class="secondary" id="toggleVehicleShell">隐藏车身参考</button><button class="secondary" id="clearVehicle">移除车型</button></div>
+  <div id="vehicleStatus" class="note">尚未选择车型。选择后载入真实 3D 外观模型。</div>
+  <h2 style="margin-top:16px">② 车厢参数</h2>
   <div class="grid2">
     <div><label>车厢长度 mm</label><input id="vanL" type="number" min="1000" max="20000" value="6000"></div>
     <div><label>车厢宽度 mm</label><input id="vanW" type="number" min="1200" max="4000" value="2200"></div>
@@ -157,6 +168,14 @@ const defaults={
 };
 const palette=["#b78c62","#d6c2a6","#788c80","#a7b6bf","#c7a0a0","#e0d6c5"];
 let scene,camera,renderer,controls,raycaster,mouse,threeReady=false,dragging=false,dragItem=null,dragOffset=new THREE.Vector3(),modelCache=new Map();
+const vehicleModels={
+ modern:{name:"现代厢式露营车",url:"https://cdn.mint.gg/owned-artifacts/8b82eaf594f0a693ad35889a9484ca9ca02a3a133e213da355697ca0c8a1111e",L:6000,W:2200,H:1950},
+ classc:{name:"C 型房车",url:"https://cdn.mint.gg/owned-artifacts/cadb174deebf448581ba29dab5d3579d737fb103bfd4301682597e9e5c787ef6",L:7500,W:2400,H:2100},
+ offroad:{name:"越野露营车",url:"https://cdn.mint.gg/owned-artifacts/d93e18e8c5e1b766c077aeb319e3a6d0a0f1751feb51efbfb92491b5a61cd36a",L:6000,W:2200,H:1900},
+ motorhome:{name:"巴士式房车",url:"https://cdn.mint.gg/owned-artifacts/9bf14d62853eb75fd6fe4ffd64e41705b122116f5efc15fa28703e2df90a082d",L:7500,W:2400,H:2100},
+ electric:{name:"电动露营车",url:"https://cdn.mint.gg/owned-artifacts/09cf5e846477769c69742f0836025c20266110c238a89c7e1933c2280f03fd84",L:6000,W:2200,H:1900}
+};
+let activeVehicleId=null,vehicleSceneRoot=null,vehicleTransparent=true;
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function makeItem(type,x,y){
  const d=defaults[type]||{name:"导入模型",w:800,d:800,h:800,emoji:"📦"};
@@ -285,6 +304,8 @@ function rebuild3D(){
  const left=new THREE.Mesh(new THREE.BoxGeometry(t,H,W),wallMat);left.position.set(-L/2,H/2,0);shell.add(left);
  const right=new THREE.Mesh(new THREE.BoxGeometry(t,H,W),wallMat);right.position.set(L/2,H/2,0);shell.add(right);
  scene.add(shell);
+ if(vehicleSceneRoot&&vehicleSceneRoot.parent!==scene)scene.add(vehicleSceneRoot);
+ if(vehicleSceneRoot)vehicleSceneRoot.visible=vehicleTransparent;
  for(const it of state.items){
   let obj;
   if(it.customModel&&modelCache.has(it.customModel)){obj=modelCache.get(it.customModel).clone(true);obj.userData.itemId=it.id;obj.scale.set(wScale(obj,it),hScale(obj,it),dScale(obj,it));}
@@ -342,7 +363,7 @@ function checkSpace(){
 function updateBatchControls(){const n=batchSelected.size;const b=$("batchDeleteBtn");if(b)b.textContent=`批量删除（${n}）`;const all=$("selectAllBtn");if(all)all.textContent=state.items.length&&n===state.items.length?"取消全选":"全选家具"}
 function renderAll(){draw2D();renderList();updateProperties(true);checkSpace();if(threeReady)rebuild3D();autoSave()}
 function autoSave(){try{localStorage.setItem("vandesign_project",JSON.stringify(exportData()));$("saveStatus").textContent="已自动保存到本机"}catch(e){$("saveStatus").textContent="自动保存空间不足"}}
-function exportData(){return {version:2,L:state.L,W:state.W,H:state.H,wall:state.wall,items:state.items,nextId:state.nextId}}
+function exportData(){return {version:3,L:state.L,W:state.W,H:state.H,wall:state.wall,items:state.items,nextId:state.nextId,vehicleId:activeVehicleId,vehicleTransparent}}
 function loadData(data){
  state.L=Number(data.L)||6000;
  state.W=Number(data.W)||2200;
@@ -351,10 +372,36 @@ function loadData(data){
  state.items=Array.isArray(data.items)?data.items.map(it=>({...it,z:Number(it.z)||0})):[];
  state.nextId=Number(data.nextId)||state.items.reduce((m,x)=>Math.max(m,x.id+1),1);
  state.selected=state.items[0]?.id??null;
+ activeVehicleId=data.vehicleId&&vehicleModels[data.vehicleId]?data.vehicleId:null;vehicleTransparent=data.vehicleTransparent!==false;
  syncDims();
+ if(activeVehicleId)loadVehicleModel(activeVehicleId,false);
  renderAll();
 }
 function syncDims(){$("vanL").value=state.L;$("vanW").value=state.W;$("vanH").value=state.H;$("wallT").value=state.wall}
+async function loadVehicleModel(id,applyDims=true){
+ const cfg=vehicleModels[id];if(!cfg)return;
+ $("vehicleStatus").textContent="正在载入 "+cfg.name+" 3D 模型…";
+ try{
+  const gltf=await new GLTFLoader().loadAsync(cfg.url);
+  if(vehicleSceneRoot&&scene){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot)}
+  const root=gltf.scene;root.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(root);const size=new THREE.Vector3();bounds.getSize(size);
+  const factor=(cfg.L/1000)/(Math.max(size.x,size.z)||1);root.scale.setScalar(factor);root.rotation.y=Math.PI/2;root.updateMatrixWorld(true);
+  const scaled=new THREE.Box3().setFromObject(root);const center=new THREE.Vector3();scaled.getCenter(center);
+  root.position.x-=center.x;root.position.z-=center.z;root.position.y-=scaled.min.y;
+  root.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.transparent=true;m.opacity=.22;m.depthWrite=false;m.side=THREE.DoubleSide})}});
+  root.userData.vehicleRef=true;vehicleSceneRoot=root;activeVehicleId=id;
+  if(applyDims){state.L=cfg.L;state.W=cfg.W;state.H=cfg.H;state.wall=40;for(const it of state.items){it.x=clamp(it.x,0,Math.max(0,state.L-it.w));it.y=clamp(it.y,0,Math.max(0,state.W-it.d))}syncDims()}
+  $("vehicleStatus").textContent=cfg.name+" 已载入。外壳为半透明参考模型；车厢尺寸为初始估算值，请按真实车辆测量值校准。";
+  $("toggleVehicleShell").textContent=vehicleTransparent?"隐藏车身参考":"显示车身参考";
+  if(threeReady&&vehicleSceneRoot.parent!==scene)scene.add(vehicleSceneRoot);
+  if(vehicleSceneRoot)vehicleSceneRoot.visible=vehicleTransparent;
+  renderAll();
+ }catch(err){console.error(err);$("vehicleStatus").textContent="车型模型载入失败。请检查网络，或打开模型详情下载 GLB 后手动导入。";alert("车型模型载入失败，可能是网络或模型站跨域限制。可以下载 GLB 后用“导入 GLB / GLTF 模型”载入。")}
+}
+$("vehicleCatalog").addEventListener("click",e=>{const b=e.target.closest("button[data-vehicle]");if(b)loadVehicleModel(b.dataset.vehicle,true)});
+$("toggleVehicleShell").onclick=()=>{vehicleTransparent=!vehicleTransparent;if(vehicleSceneRoot)vehicleSceneRoot.visible=vehicleTransparent;$("toggleVehicleShell").textContent=vehicleTransparent?"隐藏车身参考":"显示车身参考";autoSave()};
+$("clearVehicle").onclick=()=>{if(vehicleSceneRoot&&scene){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot)}vehicleSceneRoot=null;activeVehicleId=null;$("vehicleStatus").textContent="已移除车型参考，当前车厢尺寸和家具保留。";autoSave()};
 function addByType(t){const it=makeItem(t);it.x=clamp(it.x,0,state.L-it.w);it.y=clamp(it.y,0,state.W-it.d);renderAll()}
 $("catalog").addEventListener("click",e=>{const b=e.target.closest("button[data-type]");if(b)addByType(b.dataset.type)});
 const layoutTemplates={
