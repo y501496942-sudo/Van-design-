@@ -1035,7 +1035,16 @@ async function loadVehicleExteriorGLB(id){
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   root.userData.isRealVehicleModel=true;
   vehicleSceneRoot=root;scene.add(root);
-  $("vehicleStatus").textContent=cfg.name+"：真实GLB外观已加载（CC0）。家具区按预设可用空间显示；外形尺寸来自模型资料，内部可用尺寸是设计估算值，请按实车复测。模型不是厂家认证CAD。";
+  // Exterior models surround the cabin. Hide the simplified interior shell and move the camera outside,
+  // otherwise the interior camera is trapped behind the opaque vehicle body.
+  scene.traverse(o=>{if(o.userData?.vanPart)o.visible=false});
+  const viewL=cfg.L/1000,viewW=cfg.W/1000,viewH=cfg.H/1000;
+  controls.enabled=true;controls.enablePan=true;controls.enableZoom=true;
+  controls.minDistance=Math.max(1,viewL*.55);controls.maxDistance=Math.max(18,viewL*4);
+  controls.target.set(0,viewH*.48,0);
+  camera.position.set(viewL*1.05,viewH*.85,viewW*2.15);
+  camera.lookAt(controls.target);controls.update();
+  $("vehicleStatus").textContent=cfg.name+"：真实GLB外观已加载（CC0）。当前为车外视角；切换回内舱设计时可继续编辑家具。外形尺寸来自模型资料，内部可用尺寸是设计估算值，请按实车复测。模型不是厂家认证CAD。";
   $("toggleVehicleShell").disabled=false;
   $("toggleVehicleShell").textContent="隐藏真实车身";
  }catch(err){
@@ -1046,7 +1055,7 @@ async function loadVehicleExteriorGLB(id){
 }
 
 $("vehicleCatalog").addEventListener("click",e=>{const b=e.target.closest("button[data-vehicle]");if(b)loadVehicleModel(b.dataset.vehicle,true)});
-$("toggleVehicleShell").onclick=()=>{if(!vehicleSceneRoot)return;vehicleTransparent=!vehicleTransparent;vehicleSceneRoot.visible=!vehicleTransparent;$("toggleVehicleShell").textContent=vehicleTransparent?"显示真实车身":"隐藏真实车身";autoSave()};
+$("toggleVehicleShell").onclick=()=>{if(!vehicleSceneRoot)return;vehicleTransparent=!vehicleTransparent;vehicleSceneRoot.visible=!vehicleTransparent;scene?.traverse(o=>{if(o.userData?.vanPart)o.visible=vehicleTransparent});$("toggleVehicleShell").textContent=vehicleTransparent?"显示真实车身":"隐藏真实车身";if(vehicleTransparent)focusView("interior");else{const c=vehicleModels[activeVehicleId];if(c){controls.target.set(0,c.H/1000*.48,0);camera.position.set(c.L/1000*1.05,c.H/1000*.85,c.W/1000*2.15);camera.lookAt(controls.target);controls.update()}}autoSave()};
 $("clearVehicle").onclick=()=>{if(vehicleSceneRoot&&scene){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot)}vehicleSceneRoot=null;activeVehicleId=null;$("toggleVehicleShell").disabled=false;$("toggleVehicleShell").textContent="显示外部车身";$("vehicleStatus").textContent="已移除车型结构，当前尺寸和家具保留。";renderAll()};
 function addByType(t){const it=makeItem(t);it.x=clamp(it.x,0,state.L-it.w);it.y=clamp(it.y,0,state.W-it.d);renderAll()}
 const catalogProducts=[
