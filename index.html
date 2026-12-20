@@ -611,6 +611,23 @@ function addVanCylinder(parent,radius,length,x,y,z,color){
  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,24),material(color));
  mesh.rotation.x=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
+function addVehicleExterior(shell,L,W,H,profile){
+ const shape=new THREE.Shape(),base=.18,nose=L/2,rear=-L/2;
+ if(profile==="classc"){shape.moveTo(rear,base);shape.lineTo(rear,H*.78);shape.quadraticCurveTo(rear,H*.90,rear+.22,H*.90);shape.lineTo(-L*.12,H*.90);shape.lineTo(-L*.02,H*.99);shape.quadraticCurveTo(L*.04,H*1.04,L*.11,H*.99);shape.lineTo(L*.25,H*.91);shape.lineTo(L*.39,H*.88);shape.quadraticCurveTo(nose,H*.86,nose,H*.68);shape.lineTo(nose,H*.18);shape.quadraticCurveTo(nose-.05,base,nose-.22,base);shape.closePath()}
+ else if(profile==="motorhome"){shape.moveTo(rear,base);shape.lineTo(rear,H*.78);shape.quadraticCurveTo(rear,H*.96,rear+.30,H*.96);shape.lineTo(nose-.40,H*.96);shape.quadraticCurveTo(nose,H*.94,nose,H*.72);shape.lineTo(nose,H*.18);shape.quadraticCurveTo(nose-.05,base,nose-.25,base);shape.closePath()}
+ else if(profile==="offroad"){shape.moveTo(rear,base);shape.lineTo(rear,H*.78);shape.lineTo(rear+.18,H*.89);shape.lineTo(nose-.22,H*.89);shape.lineTo(nose,H*.70);shape.lineTo(nose,H*.18);shape.quadraticCurveTo(nose-.05,base,nose-.25,base);shape.closePath()}
+ else if(profile==="electric"){shape.moveTo(rear,base);shape.lineTo(rear,H*.68);shape.quadraticCurveTo(rear,H*.90,rear+.38,H*.92);shape.lineTo(nose-.48,H*.92);shape.quadraticCurveTo(nose,H*.88,nose,H*.62);shape.lineTo(nose,H*.18);shape.quadraticCurveTo(nose-.08,base,nose-.28,base);shape.closePath()}
+ else{shape.moveTo(rear,base);shape.lineTo(rear,H*.72);shape.quadraticCurveTo(rear,H*.92,rear+.34,H*.92);shape.lineTo(nose-.52,H*.92);shape.quadraticCurveTo(nose-.12,H*.90,nose,H*.64);shape.lineTo(nose,H*.18);shape.quadraticCurveTo(nose-.08,base,nose-.28,base);shape.closePath()}
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:W+.16,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.045,bevelThickness:.045,curveSegments:10});geo.translate(0,0,-(W+.16)/2);
+ const paint=profile==="offroad"?"#555b50":profile==="electric"?"#c8d3d0":profile==="classc"?"#e8e4dc":"#d9dedb";
+ const body=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({color:paint,roughness:.48,metalness:.12,transparent:true,opacity:.20,side:THREE.DoubleSide,depthWrite:false}));body.castShadow=true;body.receiveShadow=true;shell.add(body);
+ const tireMat=material("#25292a",.92),rimMat=material("#aeb5b2",.35,.72),wheelX=profile==="motorhome"?[-L*.32,L*.30]:[-L*.27,L*.30];
+ for(const x of wheelX)for(const side of [-1,1]){const tire=new THREE.Mesh(new THREE.CylinderGeometry(profile==="offroad"?.43:.36,profile==="offroad"?.43:.36,.22,28),tireMat);tire.rotation.x=Math.PI/2;tire.position.set(x,.39,side*(W/2+.075));tire.castShadow=true;shell.add(tire);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.235,24),rimMat);rim.rotation.x=Math.PI/2;rim.position.copy(tire.position);shell.add(rim)}
+ addVanBox(shell,.12,.20,W*.92,nose-.02,.48,0,"#4b5252");
+ for(const side of [-1,1]){addVanBox(shell,.035,.15,.30,nose-.10,.88,side*W*.29,"#f4e6b8");addVanBox(shell,.035,.12,.25,nose-.10,.62,side*W*.30,"#bd5547")}
+ if(profile==="offroad"){for(const side of [-1,1])addVanBox(shell,L*.66,.07,.07,0,H*.94,side*W*.34,"#424943");addVanBox(shell,.95,.10,.78,-L*.12,H*.98,0,"#424943")}
+ if(profile==="classc")addVanBox(shell,.08,.12,W*.72,L*.10,H*.99,0,"#eee9df");
+}
 function rebuild3D(){
  if(!threeReady||!scene)return;
  clearFurniture3D();
@@ -694,7 +711,7 @@ function rebuild3D(){
  }
  // Electric camper: softer interior finish and a compact front storage console.
  if(isElectric)addVanBox(shell,.48,.42,.72,L/2-1.05,.34,-W*.30,"#c5c9c2");
- shell.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ // Draw a distinct exterior profile for the selected RV body.\n addVehicleExterior(shell,L,W,H,profile);\n shell.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  shell.userData.vanPart=true;scene.add(shell);
  // External vehicle reference remains optional and is never required for the usable interior model.
  if(vehicleSceneRoot&&vehicleSceneRoot.parent!==scene)scene.add(vehicleSceneRoot);
