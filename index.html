@@ -603,51 +603,109 @@ function init3D(){
 }
 function clearFurniture3D(){if(!scene)return;for(const o of [...scene.children])if(o.userData?.itemId||o.userData?.vanPart){scene.remove(o);disposeObject(o)}}
 function disposeObject(o){o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose()}})}
+function addVanBox(parent,w,h,d,x,y,z,color,rough=.78){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.008,w),Math.max(.008,h),Math.max(.008,d)),material(color,rough));
+ mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+function addVanCylinder(parent,radius,length,x,y,z,color){
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,24),material(color));
+ mesh.rotation.x=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
 function rebuild3D(){
- if(!threeReady)return;clearFurniture3D();
- const L=state.L/1000,W=state.W/1000,H=state.H/1000,t=state.wall/1000;
+ if(!threeReady||!scene)return;
+ clearFurniture3D();
+ const L=state.L/1000,W=state.W/1000,H=state.H/1000,t=Math.max(.025,state.wall/1000);
+ const profile=activeVehicleId||"modern";
+ const isLarge=profile==="classc"||profile==="motorhome";
+ const isOffroad=profile==="offroad";
+ const isElectric=profile==="electric";
  const shell=new THREE.Group();shell.userData.vanPart=true;
- const wallMat=new THREE.MeshStandardMaterial({color:"#eee9df",roughness:.88,side:THREE.DoubleSide});
- const trimMat=material("#9b7958"),glassMat=new THREE.MeshPhysicalMaterial({color:"#b9d1d3",roughness:.12,metalness:.12,transparent:true,opacity:.72});
- const floorMat=material("#b18d68");
- const floor=new THREE.Mesh(new THREE.BoxGeometry(L,.09,W),floorMat);floor.position.set(0,.045,0);floor.receiveShadow=true;shell.add(floor);
- // Warm timber floor boards and perimeter skirting.
- for(let z=-W/2+.18;z<W/2;z+=.19){const seam=new THREE.Mesh(new THREE.BoxGeometry(L-.08,.004,.006),material("#80664f"));seam.position.set(0,.093,z);shell.add(seam)}
- for(const x of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.035,.12,W),material("#8b6b50"));rail.position.set(x*(L/2-.025),.14,0);shell.add(rail)}
- // Interior-first cabin: solid lower/upper side panels leave real window openings.
- const back=new THREE.Mesh(new THREE.BoxGeometry(L,H,t),wallMat);back.position.set(0,H/2,-W/2);shell.add(back);
- const windowH=Math.min(.62,H*.34),windowY=H*.61,windowBottom=windowY-windowH/2,windowTop=windowY+windowH/2;
+ const wall="#e8e1d5",trim="#8a6849",dark="#343b3b",glass=new THREE.MeshPhysicalMaterial({color:"#8dbbc5",roughness:.16,metalness:.08,transparent:true,opacity:.62,side:THREE.DoubleSide});
+ const floorMat=material("#a9825f");
+ addVanBox(shell,L,.10,W,0,.05,0,"#a9825f");
+ // Floor boards, perimeter trim and structural roof bows.
+ for(let x=-L/2+.12;x<L/2;x+=.22)addVanBox(shell,.006,.006,W-.08,x,.105,0,"#70563f");
+ for(const z of [-W/2+.035,W/2-.035])addVanBox(shell,L-.08,.10,.07,0,.15,z,trim);
+ const windowY=Math.min(H*.67,1.42),windowH=Math.min(isLarge?.72:.60,H*.34);
+ const sill=Math.max(.58,windowY-windowH/2),top=windowY+windowH/2;
+ const windowSpecs=profile==="motorhome"?[[-L*.36,-L*.08],[-L*.02,L*.30]]:profile==="classc"?[[-L*.34,-L*.06],[L*.02,L*.31]]:profile==="offroad"?[[-L*.27,L*.02]]:isElectric?[[-L*.32,-L*.04],[L*.04,L*.32]]:[[-L*.34,-L*.08],[L*.04,L*.32]];
+ // Long side walls are split around actual window openings; unlike the old model, they run along vehicle length.
  for(const side of [-1,1]){
-  const lowerH=Math.max(.25,windowBottom-.12);
-  const lower=new THREE.Mesh(new THREE.BoxGeometry(t,lowerH,W),wallMat);lower.position.set(side*(L/2-t/2),lowerH/2,0);lower.visible=side!==-1||!cutawayEnabled;shell.add(lower);
-  const upperH=Math.max(.12,H-windowTop-.10);
-  const upper=new THREE.Mesh(new THREE.BoxGeometry(t,upperH,W),wallMat);upper.position.set(side*(L/2-t/2),windowTop+upperH/2,0);upper.visible=side!==-1||!cutawayEnabled;shell.add(upper);
+  const z=side*(W/2-t/2);
+  addVanBox(shell,L,sill,t,0,sill/2,z,wall);
+  addVanBox(shell,L,Math.max(.08,H-top),t,0,top+Math.max(.08,H-top)/2,z,wall);
+  for(const [a,b] of windowSpecs){
+   const x=(a+b)/2,ww=b-a;
+   addVanBox(shell,.045,windowH+.08,.055,x,windowY,z,trim);
+   const pane=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.1,ww-.08),windowH,.018),glass);pane.position.set(x,windowY,z-side*.012);shell.add(pane);
+   addVanBox(shell,.025,windowH,.025,x,windowY,z+side*.018,"#f2eee5");
+   addVanBox(shell,ww,.025,.025,x,windowY-windowH/2,z+side*.018,"#f2eee5");
+   addVanBox(shell,ww,.025,.025,x,windowY+windowH/2,z+side*.018,"#f2eee5");
+  }
+  // Wheel-well housings and interior trim, positioned toward the rear half.
+  const wheelX=-L*.23,wheelR=isLarge?.43:.36,wheelWidth=.34;
+  addVanBox(shell,wheelWidth,.30,.48,wheelX,.25,side*(W/2-.25),dark);
+  addVanCylinder(shell,wheelR,wheelWidth,wheelX,.25,side*(W/2-.25),"#4b4c49");
+  addVanBox(shell,wheelWidth,.07,.52,wheelX,.43,side*(W/2-.25),wall);
  }
- // Finished ceiling, kept above the normal eye line so the cabin reads as an interior.
- const ceiling=new THREE.Mesh(new THREE.BoxGeometry(L,.07,W),wallMat);ceiling.position.set(0,H-.035,0);ceiling.visible=!cutawayEnabled;shell.add(ceiling);
- // Side windows with timber frames and blue-tinted glazing.
+ // Rear double doors, glazing and central seam.
+ addVanBox(shell,t,H,W,-L/2+t/2,H/2,0,wall);
  for(const side of [-1,1]){
-  const ww=Math.min(1.45,L*.28),wh=Math.min(.62,H*.34),wy=H*.61;
-  const frame=new THREE.Mesh(new THREE.BoxGeometry(.055,wh+.10,ww+.12),trimMat);frame.position.set(side*(L/2+.012),wy,0);shell.add(frame);
-  const glass=new THREE.Mesh(new THREE.BoxGeometry(.018,wh,ww),glassMat);glass.position.set(side*(L/2+.045),wy,0);shell.add(glass);
-  const cross=new THREE.Mesh(new THREE.BoxGeometry(.025,.025,ww),material("#f4f0e8"));cross.position.set(side*(L/2+.06),wy,0);shell.add(cross);
-  const mullion=new THREE.Mesh(new THREE.BoxGeometry(.025,wh,.025),material("#f4f0e8"));mullion.position.set(side*(L/2+.06),wy,0);shell.add(mullion);
+  addVanBox(shell,.025,H*.28,W*.34,-L/2-t*.55,H*.66,side*W*.18,trim);
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(.018,H*.22,W*.29),glass);pane.position.set(-L/2-t*.58,H*.66,side*W*.18);shell.add(pane);
+  addVanBox(shell,.025,.20,.018,-L/2-t*.62,H*.48,side*W*.035,dark);
  }
- const rearFrame=new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.5,L*.32),Math.min(.58,H*.3),.05),trimMat);rearFrame.position.set(0,H*.64,-W/2-.025);shell.add(rearFrame);
- const rearGlass=new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.38,L*.30),Math.min(.46,H*.25),.018),glassMat);rearGlass.position.set(0,H*.64,-W/2-.055);shell.add(rearGlass);
- for(const z of [-W/2+.035,W/2-.035]){const c=new THREE.Mesh(new THREE.BoxGeometry(L,.055,.055),trimMat);c.position.set(0,H-.08,z);shell.add(c)}
- for(const z of [-W*.28,W*.28]){const strip=new THREE.Mesh(new THREE.BoxGeometry(L*.72,.018,.035),new THREE.MeshStandardMaterial({color:"#fff0cf",emissive:"#e6b96e",emissiveIntensity:.65}));strip.position.set(0,H-.13,z);shell.add(strip)}
- scene.add(shell);
+ // Front cab bulkhead with a central pass-through and cockpit details.
+ const frontX=L/2-t/2,openingW=Math.min(.82,W*.43),openingH=Math.min(1.72,H*.88);
+ addVanBox(shell,t,Math.max(.12,H-openingH),W,frontX,H-(H-openingH)/2,0,wall);
+ for(const side of [-1,1])addVanBox(shell,t,openingH,(W-openingW)/2,frontX,openingH/2,side*(openingW/2+(W-openingW)/4),wall);
+ // Dashboard, driver/passenger seats and front windscreen.
+ addVanBox(shell,.42,.16,W*.88,L/2-.34,.92,0,dark);
+ for(const side of [-1,1]){
+  const seat=new THREE.Group();seat.position.set(L/2-.76,.12,side*Math.min(.43,W*.25));shell.add(seat);
+  addVanBox(seat,.48,.16,.43,0,.30,0,"#454c4d");
+  addVanBox(seat,.15,.66,.43,-.15,.67,0,"#596160");
+  addVanBox(seat,.12,.08,.43,.02,1.02,0,"#343a3a");
+ }
+ const wind=new THREE.Mesh(new THREE.BoxGeometry(.035,.55,W*.88),glass);wind.position.set(L/2-.05,Math.min(1.72,H*.78),0);shell.add(wind);
+ // Side entry door and step on passenger side; position changes with body type.
+ const doorX=profile==="motorhome"?L*.30:L*.12,doorH=Math.min(1.75,H*.86),doorW=Math.min(.72,W*.34);
+ addVanBox(shell,.035,doorH,.045,doorX,doorH/2,W/2-.018,trim);
+ addVanBox(shell,.018,doorH-.10,doorW,doorX,doorH/2,W/2-.045,"#b9c9c4");
+ addVanBox(shell,.48,.08,.52,doorX,.12,W/2-.28,"#777d78");
+ // Roof liner and exposed transverse structural ribs. The roof can be hidden for interior work.
+ addVanBox(shell,L,.065,W,0,H-.035,0,"#eee9df");
+ for(let x=-L/2+.35;x<L/2-.2;x+=isLarge?.75:.62){
+  addVanBox(shell,.045,.10,W-.08,x,H-.09,0,"#c8bda9");
+ }
+ for(const z of [-W*.28,W*.28])addVanBox(shell,L*.76,.018,.035,0,H-.17,z,"#f0d6a4");
+ // C-class over-cab bunk; bus-style body gets a larger raised front lounge volume.
+ if(profile==="classc"){
+  addVanBox(shell,1.15,.16,W*.78,L/2-.95,H-.34,0,"#76553e");
+  addVanBox(shell,1.05,.13,W*.72,L/2-.95,H-.20,0,"#d6c5ad");
+  addVanBox(shell,.10,.34,W*.78,L/2-.36,H-.43,0,trim);
+ }else if(profile==="motorhome"){
+  addVanBox(shell,1.05,.13,W*.86,L/2-.95,H-.22,0,"#d6c5ad");
+ }
+ // Off-road variant gets reinforced lower cladding and roof rack rails.
+ if(isOffroad){
+  for(const side of [-1,1])addVanBox(shell,L*.82,.16,.055,0,.24,side*(W/2+.015),"#454a46");
+  for(const side of [-1,1])addVanBox(shell,L*.58,.045,.06,0,H+.015,side*(W*.34),"#4b514d");
+ }
+ // Electric camper: softer interior finish and a compact front storage console.
+ if(isElectric)addVanBox(shell,.48,.42,.72,L/2-1.05,.34,-W*.30,"#c5c9c2");
+ shell.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ shell.userData.vanPart=true;scene.add(shell);
+ // External vehicle reference remains optional and is never required for the usable interior model.
  if(vehicleSceneRoot&&vehicleSceneRoot.parent!==scene)scene.add(vehicleSceneRoot);
  if(vehicleSceneRoot)vehicleSceneRoot.visible=vehicleTransparent;
  for(const it of state.items){
   let obj;
   if(it.customModel&&modelCache.has(it.customModel)){obj=modelCache.get(it.customModel).clone(true);obj.userData.itemId=it.id;obj.scale.set(wScale(obj,it),hScale(obj,it),dScale(obj,it));}
   else obj=createFurniture(it);
- obj.position.set((it.x+it.w/2-state.L/2)/1000,(0.08+(it.z||0)/1000),(it.y+it.d/2-state.W/2)/1000);
-  obj.rotation.y=-it.rot*Math.PI/180;
-  obj.userData.itemId=it.id;scene.add(obj);
-  if(it.id===state.selected){const outline=new THREE.BoxHelper(obj,0x2b9a65);outline.userData.itemId=it.id;scene.add(outline)}
+  obj.position.set((it.x+it.w/2-state.L/2)/1000,.10+(it.z||0)/1000,(it.y+it.d/2-state.W/2)/1000);
+  obj.rotation.y=-it.rot*Math.PI/180;obj.userData.itemId=it.id;scene.add(obj);
+  if(it.id===state.selected){const outline=new THREE.BoxHelper(obj,0x16734a);outline.userData.itemId=it.id;scene.add(outline)}
  }
 }
 function getSize(o){const b=new THREE.Box3().setFromObject(o);const s=new THREE.Vector3();b.getSize(s);return s}
@@ -769,6 +827,28 @@ function draw2D(){
  const cw=rect.width,ch=rect.height,pad=28;scale=Math.min((cw-pad*2)/state.L,(ch-pad*2)/state.W);const vw=state.L*scale,vh=state.W*scale;offsetX=(cw-vw)/2;offsetY=(ch-vh)/2;
  ctx.fillStyle="#fbfcfb";ctx.fillRect(0,0,cw,ch);
  ctx.fillStyle="#e8eee8";ctx.fillRect(offsetX,offsetY,vw,vh);
+ // Vehicle-specific 2D interior plan: cab, entry door, side glazing and wheel-well intrusions.
+ if(activeVehicleId){
+  const px=x=>offsetX+x*scale,py=y=>offsetY+y*scale;
+  const cab=Math.min(1050,state.L*.19),cabW=state.W*.88;
+  ctx.fillStyle="#cbd3cf";ctx.fillRect(px(state.L-cab),py(state.W*.06),cab*scale,cabW*scale);
+  ctx.strokeStyle="#65736b";ctx.lineWidth=1.5;ctx.strokeRect(px(state.L-cab),py(state.W*.06),cab*scale,cabW*scale);
+  ctx.fillStyle="#899895";ctx.fillRect(px(state.L-cab*.24),py(state.W*.10),cab*.15*scale,cabW*.80*scale);
+  ctx.fillStyle="#6d7b77";ctx.fillRect(px(state.L-cab*.72),py(state.W*.22),cab*.24*scale,state.W*.18*scale);
+  ctx.fillRect(px(state.L-cab*.72),py(state.W*.60),cab*.24*scale,state.W*.18*scale);
+  // Rear double doors and the passenger-side sliding door.
+  ctx.strokeStyle="#7b6a57";ctx.strokeRect(px(0),py(state.W*.08),Math.max(3,20*scale),state.W*.84*scale);
+  const doorX=activeVehicleId==="motorhome"?state.L*.70:state.L*.58;
+  ctx.fillStyle="#d4e2e2";ctx.fillRect(px(doorX),py(state.W*.84),Math.max(4,28*scale),state.W*.13*scale);
+  // Side windows shown as blue glazing strips on both sides of the plan.
+  ctx.fillStyle="#8fb9c4";const winW=state.L*.24;
+  ctx.fillRect(px(state.L*.18),py(0),winW*scale,Math.max(3,24*scale));
+  ctx.fillRect(px(state.L*.56),py(0),winW*scale,Math.max(3,24*scale));
+  ctx.fillRect(px(state.L*.18),py(state.W)-Math.max(3,24*scale),winW*scale,Math.max(3,24*scale));
+  ctx.fillRect(px(state.L*.56),py(state.W)-Math.max(3,24*scale),winW*scale,Math.max(3,24*scale));
+  // Wheel wells intrude into the usable floor area.
+  ctx.fillStyle="#7b817d";for(const yy of [state.W*.03,state.W*.78]){ctx.beginPath();ctx.roundRect(px(state.L*.30),py(yy),Math.max(8,360*scale),Math.max(8,state.W*.19*scale),6);ctx.fill()}
+ }
  ctx.strokeStyle="#6b7c70";ctx.lineWidth=2;ctx.strokeRect(offsetX,offsetY,vw,vh);
  ctx.strokeStyle="#d5ddd6";ctx.lineWidth=1;for(let x=0;x<=state.L;x+=500){let px=offsetX+x*scale;ctx.beginPath();ctx.moveTo(px,offsetY);ctx.lineTo(px,offsetY+vh);ctx.stroke()}for(let y=0;y<=state.W;y+=500){let py=offsetY+y*scale;ctx.beginPath();ctx.moveTo(offsetX,py);ctx.lineTo(offsetX+vw,py);ctx.stroke()}
  for(const it of state.items){const x=offsetX+it.x*scale,y=offsetY+it.y*scale,w=it.w*scale,h=it.d*scale;ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate(it.rot*Math.PI/180);ctx.fillStyle=it.color;ctx.strokeStyle=it.id===state.selected?"#16734a":"#58665d";ctx.lineWidth=it.id===state.selected?3:1.2;ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,Math.min(9,w/8,h/8));ctx.fill();ctx.stroke();ctx.fillStyle="#18251e";ctx.font=`${Math.max(9,Math.min(13,w/7))}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText((defaults[it.type]?.emoji||"📦")+" "+it.name,0,0,Math.max(20,w-5));ctx.restore()}
@@ -884,30 +964,25 @@ function loadData(data){
  renderAll();
 }
 function syncDims(){$("vanL").value=state.L;$("vanW").value=state.W;$("vanH").value=state.H;$("wallT").value=state.wall}
-async function loadVehicleModel(id,applyDims=true){
+function loadVehicleModel(id,applyDims=true){
  const cfg=vehicleModels[id];if(!cfg)return;
- $("vehicleStatus").textContent="正在载入 "+cfg.name+" 3D 模型…";
- try{
-  const gltf=await new GLTFLoader().loadAsync(cfg.url);
-  if(vehicleSceneRoot&&scene){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot)}
-  const root=gltf.scene;root.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(root);const size=new THREE.Vector3();bounds.getSize(size);
-  const factor=(cfg.L/1000)/(Math.max(size.x,size.z)||1);root.scale.setScalar(factor);root.rotation.y=Math.PI/2;root.updateMatrixWorld(true);
-  const scaled=new THREE.Box3().setFromObject(root);const center=new THREE.Vector3();scaled.getCenter(center);
-  root.position.x-=center.x;root.position.z-=center.z;root.position.y-=scaled.min.y;
-  root.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.transparent=true;m.opacity=.22;m.depthWrite=false;m.side=THREE.DoubleSide})}});
-  root.userData.vehicleRef=true;vehicleSceneRoot=root;activeVehicleId=id;root.visible=vehicleTransparent;
-  if(applyDims){state.L=cfg.L;state.W=cfg.W;state.H=cfg.H;state.wall=40;for(const it of state.items){it.x=clamp(it.x,0,Math.max(0,state.L-it.w));it.y=clamp(it.y,0,Math.max(0,state.W-it.d))}syncDims()}
-  $("vehicleStatus").textContent=cfg.name+" 已载入。默认进入车厢内部设计视角；外部车身仅作可选参考，车厢尺寸为初始估算值，请按真实车辆测量值校准。";
-  $("toggleVehicleShell").textContent=vehicleTransparent?"隐藏外部车身":"显示外部车身";
-  if(threeReady&&vehicleSceneRoot.parent!==scene)scene.add(vehicleSceneRoot);
-  if(vehicleSceneRoot)vehicleSceneRoot.visible=vehicleTransparent;
-  renderAll();if(threeReady)focusView("interior");
- }catch(err){console.error(err);$("vehicleStatus").textContent="车型模型载入失败。请检查网络，或打开模型详情下载 GLB 后手动导入。";alert("车型模型载入失败，可能是网络或模型站跨域限制。可以下载 GLB 后用“导入 GLB / GLTF 模型”载入。")}
+ // Build the editable interior locally; no external 3D download is required for the cabin.
+ if(vehicleSceneRoot&&scene){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot);vehicleSceneRoot=null}
+ activeVehicleId=id;vehicleTransparent=false;
+ if(applyDims){
+  state.L=cfg.L;state.W=cfg.W;state.H=cfg.H;state.wall=40;
+  for(const it of state.items){it.x=clamp(it.x,0,Math.max(0,state.L-it.w));it.y=clamp(it.y,0,Math.max(0,state.W-it.d))}
+  syncDims();
+ }
+ $("vehicleStatus").textContent=cfg.name+"：已生成对应比例的参数化内舱（含驾驶区、侧窗、后门、轮拱和车身结构）。这是可编辑概念模型，非厂家精确CAD；请用实车测量值校准。";
+ $("toggleVehicleShell").textContent="外部车身参考暂不可用";
+ $("toggleVehicleShell").disabled=true;
+ renderAll();
+ if(threeReady){rebuild3D();focusView("interior")}
 }
 $("vehicleCatalog").addEventListener("click",e=>{const b=e.target.closest("button[data-vehicle]");if(b)loadVehicleModel(b.dataset.vehicle,true)});
-$("toggleVehicleShell").onclick=()=>{vehicleTransparent=!vehicleTransparent;if(vehicleSceneRoot)vehicleSceneRoot.visible=vehicleTransparent;$("toggleVehicleShell").textContent=vehicleTransparent?"隐藏外部车身":"显示外部车身";autoSave()};
-$("clearVehicle").onclick=()=>{if(vehicleSceneRoot&&scene){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot)}vehicleSceneRoot=null;activeVehicleId=null;$("vehicleStatus").textContent="已移除车型参考，当前车厢尺寸和家具保留。";autoSave()};
+$("toggleVehicleShell").onclick=()=>{if(!vehicleSceneRoot){$("vehicleStatus").textContent="当前使用的是本地生成的参数化内舱模型，不依赖外部车壳模型。";return}vehicleTransparent=!vehicleTransparent;vehicleSceneRoot.visible=vehicleTransparent;$("toggleVehicleShell").textContent=vehicleTransparent?"隐藏外部车身":"显示外部车身";autoSave()};
+$("clearVehicle").onclick=()=>{if(vehicleSceneRoot&&scene){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot)}vehicleSceneRoot=null;activeVehicleId=null;$("toggleVehicleShell").disabled=false;$("toggleVehicleShell").textContent="显示外部车身";$("vehicleStatus").textContent="已移除车型结构，当前尺寸和家具保留。";renderAll()};
 function addByType(t){const it=makeItem(t);it.x=clamp(it.x,0,state.L-it.w);it.y=clamp(it.y,0,state.W-it.d);renderAll()}
 const catalogProducts=[
  {type:"overhead",name:"吊顶柜 / 吊柜",cat:"storage",icon:"▤",dims:"1000 × 350 × 450 mm"},
