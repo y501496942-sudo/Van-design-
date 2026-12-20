@@ -74,6 +74,7 @@ main{max-width:1600px;padding:16px;gap:14px;grid-template-columns:270px minmax(0
 #view3d{height:600px;min-height:540px;background:linear-gradient(145deg,#e8e7df,#cbd4ca)}
 #view3d canvas{touch-action:pan-y}
 .view-caption{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;pointer-events:none;color:#f8f6ef;text-shadow:0 1px 5px #000;font-size:10px;letter-spacing:.4px}
+.studio-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px;background:#f7f6f1;border:1px solid #dedbd2;border-radius:12px}.studio-tools button{font-size:11px;padding:9px 11px;min-height:36px}.studio-tools button:disabled{opacity:.38;cursor:not-allowed}.studio-tools .active-tool{background:#dce9dd;color:#315b3d;border:1px solid #b9d0bb}.tool-divider{height:22px;width:1px;background:#d9d8ce}@media(max-width:430px){.studio-tools{gap:5px}.studio-tools button{flex:1 1 auto;padding:9px 7px;font-size:10px}}
 #plan2d{height:600px}
 button{border-radius:9px;background:#55765f}
 button.secondary{background:#eceee8;color:#35443a}
@@ -169,6 +170,7 @@ footer{padding-top:8px}
 <section class="workspace">
   <div class="studio-heading"><div><span class="studio-kicker">YOUR VAN · YOUR HOME</span><h2>我的房车空间</h2><p>先感受空间，再精确安排每一件家具。</p></div><span class="studio-live">● 实时设计</span></div>
   <div class="tabs"><button id="tab2d">2D 精确布局</button><button class="active" id="tab3d">3D 沉浸空间</button></div>
+  <div class="studio-tools" aria-label="设计操作工具"><button class="secondary" id="undoBtn" disabled>↶ 撤销</button><button class="secondary" id="redoBtn" disabled>↷ 重做</button><span class="tool-divider"></span><button class="secondary" id="rotateLeftBtn" disabled>↶ 左转 15°</button><button class="secondary" id="rotateRightBtn" disabled>↷ 右转 15°</button><button class="secondary active-tool" id="snapBtn" aria-pressed="true">网格吸附：开</button></div>
   <div class="view">
     <canvas id="plan2d" style="display:none"></canvas>
     <div id="view3d"></div>
@@ -201,6 +203,12 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
 const $=id=>document.getElementById(id);
 const state={L:6000,W:2200,H:2000,wall:40,items:[],selected:null,nextId:1};
+let snapEnabled=true,historyPast=[],historyFuture=[],historySignature=null,historyApplying=false;
+function historySnapshot(){return {L:state.L,W:state.W,H:state.H,wall:state.wall,items:state.items.map(it=>({...it})),nextId:state.nextId}}
+function historyKey(data){return JSON.stringify(data)}
+function syncHistoryButtons(){$("undoBtn").disabled=historyPast.length===0;$("redoBtn").disabled=historyFuture.length===0;$("rotateLeftBtn").disabled=!selected();$("rotateRightBtn").disabled=!selected()}
+function trackHistory(){if(historyApplying)return;const key=historyKey(historySnapshot());if(historySignature===null){historySignature=key;syncHistoryButtons();return}if(key!==historySignature){historyPast.push(JSON.parse(historySignature));if(historyPast.length>60)historyPast.shift();historyFuture=[];historySignature=key}syncHistoryButtons()}
+function restoreHistory(data){historyApplying=true;state.L=data.L;state.W=data.W;state.H=data.H;state.wall=data.wall;state.items=data.items.map(it=>({...it}));state.nextId=data.nextId;if(!state.items.some(it=>it.id===state.selected))state.selected=state.items[0]?.id??null;syncDims();historySignature=historyKey(historySnapshot());historyApplying=false;renderAll()}
 const batchSelected=new Set();
 const defaults={
  bed:{name:"双人床",w:1400,d:1900,h:520,emoji:"🛏️"},singlebed:{name:"单人床",w:900,d:1900,h:500,emoji:"🛏️"},
@@ -564,8 +572,9 @@ function on3dMove(e){
  pointerToNdc(e);
  if(!raycaster.ray.intersectPlane(dragPlane,dragPoint))return;
  const wx=dragPoint.x+dragOffset.x,wz=dragPoint.z+dragOffset.z;
- dragItem.x=Math.round(clamp((wx+state.L/2000)*1000-dragItem.w/2,0,state.L-dragItem.w));
- dragItem.y=Math.round(clamp((wz+state.W/2000)*1000-dragItem.d/2,0,state.W-dragItem.d));
+ const rx=clamp((wx+state.L/2000)*1000-dragItem.w/2,0,state.L-dragItem.w),ry=clamp((wz+state.W/2000)*1000-dragItem.d/2,0,state.W-dragItem.d);
+ dragItem.x=Math.round(clamp(snapEnabled?Math.round(rx/50)*50:rx,0,state.L-dragItem.w));
+ dragItem.y=Math.round(clamp(snapEnabled?Math.round(ry/50)*50:ry,0,state.W-dragItem.d));
  if(scene){
   const obj=scene.children.find(o=>o.userData?.itemId===dragItem.id);
   if(obj)obj.position.set((dragItem.x+dragItem.w/2-state.L/2)/1000,.08+(dragItem.z||0)/1000,(dragItem.y+dragItem.d/2-state.W/2)/1000);
@@ -593,7 +602,7 @@ function draw2D(){
 function pointOnCanvas(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function hitItem(p){for(let i=state.items.length-1;i>=0;i--){let it=state.items[i],x=offsetX+it.x*scale,y=offsetY+it.y*scale;if(p.x>=x&&p.x<=x+it.w*scale&&p.y>=y&&p.y<=y+it.d*scale)return it}return null}
 canvas.addEventListener("pointerdown",e=>{const p=pointOnCanvas(e),it=hitItem(p);if(it){state.selected=it.id;dragging=true;dragItem=it;activePointer=e.pointerId;lastX=p.x-it.x*scale;lastY=p.y-it.y*scale;canvas.setPointerCapture(e.pointerId);renderAll()}});
-canvas.addEventListener("pointermove",e=>{if(!dragging||!dragItem||e.pointerId!==activePointer)return;const p=pointOnCanvas(e);dragItem.x=clamp(Math.round((p.x-lastX-offsetX)/scale),0,state.L-dragItem.w);dragItem.y=clamp(Math.round((p.y-lastY-offsetY)/scale),0,state.W-dragItem.d);draw2D();updateProperties(false);if(threeReady)rebuild3D();});
+canvas.addEventListener("pointermove",e=>{if(!dragging||!dragItem||e.pointerId!==activePointer)return;const p=pointOnCanvas(e),x=(p.x-lastX-offsetX)/scale,y=(p.y-lastY-offsetY)/scale;dragItem.x=clamp(snapEnabled?Math.round(x/50)*50:Math.round(x),0,state.L-dragItem.w);dragItem.y=clamp(snapEnabled?Math.round(y/50)*50:Math.round(y),0,state.W-dragItem.d);draw2D();updateProperties(false);if(threeReady)rebuild3D();});
 const finish2DDrag=()=>{dragging=false;dragItem=null;activePointer=null;checkSpace();autoSave()};
 canvas.addEventListener("pointerup",finish2DDrag);
 canvas.addEventListener("pointercancel",finish2DDrag);
@@ -617,7 +626,7 @@ function checkSpace(){
 }
 function updateBatchControls(){const n=batchSelected.size;const b=$("batchDeleteBtn");if(b)b.textContent=`批量删除（${n}）`;const all=$("selectAllBtn");if(all)all.textContent=state.items.length&&n===state.items.length?"取消全选":"全选家具"}
 function renderAll(){draw2D();renderList();updateProperties(true);checkSpace();if(threeReady)rebuild3D();autoSave()}
-function autoSave(){try{localStorage.setItem("vandesign_project",JSON.stringify(exportData()));$("saveStatus").textContent="已自动保存到本机"}catch(e){$("saveStatus").textContent="自动保存空间不足"}}
+function autoSave(){trackHistory();try{localStorage.setItem("vandesign_project",JSON.stringify(exportData()));$("saveStatus").textContent="已自动保存到本机"}catch(e){$("saveStatus").textContent="自动保存空间不足"}}
 function exportData(){return {version:3,L:state.L,W:state.W,H:state.H,wall:state.wall,items:state.items,nextId:state.nextId,vehicleId:activeVehicleId,vehicleTransparent}}
 function loadData(data){
  state.L=Number(data.L)||6000;
@@ -835,6 +844,12 @@ async function addRemoteModel(kind){
 document.querySelectorAll("button[data-remote-model]").forEach(b=>b.addEventListener("click",()=>addRemoteModel(b.dataset.remoteModel)));
 $("applyVan").onclick=()=>{state.L=clamp(Number($("vanL").value)||6000,1000,20000);state.W=clamp(Number($("vanW").value)||2200,1200,4000);state.H=clamp(Number($("vanH").value)||2000,1200,4000);state.wall=clamp(Number($("wallT").value)||40,0,200);for(const it of state.items){it.x=clamp(it.x,0,Math.max(0,state.L-it.w));it.y=clamp(it.y,0,Math.max(0,state.W-it.d))}renderAll()};
 $("deleteBtn").onclick=()=>{if(!selected())return;state.items=state.items.filter(i=>i.id!==state.selected);batchSelected.delete(state.selected);state.selected=state.items[0]?.id??null;renderAll()};
+$("undoBtn").onclick=()=>{if(!historyPast.length)return;historyFuture.push(historySnapshot());restoreHistory(historyPast.pop())};
+$("redoBtn").onclick=()=>{if(!historyFuture.length)return;historyPast.push(historySnapshot());restoreHistory(historyFuture.pop())};
+$("rotateLeftBtn").onclick=()=>{const it=selected();if(!it)return;it.rot=((it.rot-15)%360+360)%360;renderAll()};
+$("rotateRightBtn").onclick=()=>{const it=selected();if(!it)return;it.rot=(it.rot+15)%360;renderAll()};
+$("snapBtn").onclick=()=>{snapEnabled=!snapEnabled;$("snapBtn").textContent="网格吸附："+(snapEnabled?"开":"关");$("snapBtn").classList.toggle("active-tool",snapEnabled);$("snapBtn").setAttribute("aria-pressed",String(snapEnabled))};
+window.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==="z"){e.preventDefault();$("undoBtn").click()}else if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==="y"||(e.shiftKey&&e.key.toLowerCase()==="z"))){e.preventDefault();$("redoBtn").click()}});
 $("selectAllBtn").onclick=()=>{if(batchSelected.size===state.items.length&&state.items.length)batchSelected.clear();else state.items.forEach(i=>batchSelected.add(i.id));renderList()};
 $("clearSelectBtn").onclick=()=>{batchSelected.clear();renderList()};
 $("batchDeleteBtn").onclick=()=>{const ids=new Set(batchSelected);if(!ids.size){alert("请先勾选要删除的家具。");return}if(!confirm(`确定批量删除选中的 ${ids.size} 件家具吗？建议先导出 JSON 备份。`))return;state.items=state.items.filter(i=>!ids.has(i.id));batchSelected.clear();if(!state.items.some(i=>i.id===state.selected))state.selected=state.items[0]?.id??null;renderAll()};
