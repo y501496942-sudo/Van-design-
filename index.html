@@ -89,6 +89,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 14px 18px;color:var(--muted);fon
   <p class="hint">这里提供真实模型资源入口。下载 GLB 后，点上方“导入 GLB / GLTF 模型”即可放入当前设计。外部资源并非自动下载到软件内。</p>
   <div class="library">
     <div class="library-card"><b>🚐 房车专用家具套件</b>床铺、厨房、冰箱、卡座等房车内装模型。<div class="library-actions"><a href="https://capturedworlds.com/packs/rv-camper-interior/" target="_blank" rel="noopener">查看模型套件 ↗</a></div></div>
+    <div class="library-card"><b>🍽️ 真实厨房吊柜（CC0）</b>单件 GLB，带玻璃柜门和餐具；约 0.84 × 0.40 × 0.72 m。<div class="library-actions"><button class="secondary" data-remote-model="kitchen-cabinet">尝试直接加入</button><a href="https://grab3d.com/models/furniture/kitchen-cabinet/" target="_blank" rel="noopener">预览 / 下载 ↗</a></div><span class="library-tag">CC0 · 无需署名</span></div>
     <div class="library-card"><b>🛏️ 房车与露营车模型</b>可找整车和室内布局参考，适合研究空间组合。<div class="library-actions"><a href="https://mint.gg/free-3d-models/collection/vans-campers-buses" target="_blank" rel="noopener">浏览模型 ↗</a></div></div>
     <div class="library-card"><b>🪑 通用家具模型</b>补充床、椅子、桌子、柜体等单件模型。<div class="library-actions"><a href="https://mint.gg/free-3d-models/collection/home-and-furniture" target="_blank" rel="noopener">浏览家具 ↗</a></div></div>
     <div class="library-card"><b>🛏️ 床铺与卧室家具</b>床、床头柜、衣柜等单件 GLB 模型；该分类标注 CC0。<div class="library-actions"><a href="https://mint.gg/free-3d-models/collection/bedroom-furniture" target="_blank" rel="noopener">浏览床铺 ↗</a></div></div>
@@ -392,6 +393,35 @@ function applyLayout(key){
  state.selected=state.items[0]?.id??null;renderAll();
 }
 document.querySelectorAll("button[data-layout]").forEach(b=>b.addEventListener("click",()=>applyLayout(b.dataset.layout)));
+async function addRemoteModel(kind){
+ const sources={
+  "kitchen-cabinet":{
+   url:"https://grab3d.com/dl/kitchen-cabinet/kitchen-cabinet.glb",
+   name:"真实厨房吊柜",
+   w:840,d:400,h:720,
+   source:"Grab3D · CC0 1.0"
+  }
+ };
+ const src=sources[kind];if(!src)return;
+ if(!threeReady){alert("请先切换到 3D 空间预览，让 3D 引擎完成初始化，再尝试加入模型。");return}
+ const button=document.querySelector('[data-remote-model="'+kind+'"]');
+ if(button){button.disabled=true;button.textContent="正在加载…"}
+ try{
+  const loader=new GLTFLoader();
+  const gltf=await new Promise((resolve,reject)=>loader.load(src.url,resolve,undefined,reject));
+  const root=gltf.scene;
+  root.updateMatrixWorld(true);
+  const key="remote_"+kind+"_"+Date.now();
+  modelCache.set(key,root);
+  const it={id:state.nextId++,type:"custom",name:src.name,x:clamp(200,0,Math.max(0,state.L-src.w)),y:clamp(200,0,Math.max(0,state.W-src.d)),z:0,w:src.w,d:src.d,h:src.h,rot:0,color:"#d6c2a6",customModel:key,modelSource:src.source};
+  state.items.push(it);state.selected=it.id;renderAll();
+  alert("真实模型已加入 3D 场景。注意：目前模型文件保存在本次页面运行内存中，刷新页面后需要重新加载。");
+ }catch(err){
+  console.error(err);
+  alert("网站暂时无法直接读取该模型（可能是模型站跨域限制或网络问题）。你可以打开模型页面下载 GLB，再用上方“导入 GLB / GLTF 模型”加入。");
+ }finally{if(button){button.disabled=false;button.textContent="尝试直接加入"}}
+}
+document.querySelectorAll("button[data-remote-model]").forEach(b=>b.addEventListener("click",()=>addRemoteModel(b.dataset.remoteModel)));
 $("applyVan").onclick=()=>{state.L=clamp(Number($("vanL").value)||6000,1000,20000);state.W=clamp(Number($("vanW").value)||2200,1200,4000);state.H=clamp(Number($("vanH").value)||2000,1200,4000);state.wall=clamp(Number($("wallT").value)||40,0,200);for(const it of state.items){it.x=clamp(it.x,0,Math.max(0,state.L-it.w));it.y=clamp(it.y,0,Math.max(0,state.W-it.d))}renderAll()};
 $("deleteBtn").onclick=()=>{if(!selected())return;state.items=state.items.filter(i=>i.id!==state.selected);state.selected=state.items[0]?.id??null;renderAll()};
 $("duplicateBtn").onclick=()=>{const it=selected();if(!it)return;const copy={...it,id:state.nextId++,x:clamp(it.x+150,0,state.L-it.w),y:clamp(it.y+150,0,state.W-it.d)};state.items.push(copy);state.selected=copy.id;renderAll()};
