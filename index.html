@@ -126,8 +126,9 @@ footer{max-width:1400px;margin:0 auto;padding:0 14px 18px;color:var(--muted);fon
   <h2>家具属性</h2>
   <div id="propertyPanel"><div class="empty">请先添加或选择一件家具</div></div>
   <h3>当前家具清单</h3>
+  <div class="btnrow" style="margin:8px 0"><button class="secondary" id="selectAllBtn">全选家具</button><button class="secondary" id="clearSelectBtn">取消勾选</button><button class="danger" id="batchDeleteBtn">批量删除（0）</button></div>
   <div class="furniture-list" id="furnitureList"><div class="empty">还没有家具</div></div>
-  <div class="btnrow" style="margin-top:10px"><button class="secondary" id="duplicateBtn">复制家具</button><button class="danger" id="deleteBtn">删除家具</button></div>
+  <div class="btnrow" style="margin-top:10px"><button class="secondary" id="duplicateBtn">复制家具</button><button class="danger" id="deleteBtn">删除当前家具</button></div>
   <h3>空间检查</h3><div id="checkResult" class="note">添加家具后可检查是否超出车厢边界或发生重叠。</div>
 </aside>
 </main>
@@ -139,6 +140,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 
 const $=id=>document.getElementById(id);
 const state={L:6000,W:2200,H:2000,wall:40,items:[],selected:null,nextId:1};
+const batchSelected=new Set();
 const defaults={
  bed:{name:"双人床",w:1400,d:1900,h:520,emoji:"🛏️"},
  singlebed:{name:"单人床",w:900,d:1900,h:500,emoji:"🛏"},
@@ -301,7 +303,7 @@ function animate(){if(!threeReady)return;requestAnimationFrame(animate);controls
 function resize3D(){if(!renderer)return;const h=$("view3d");camera.aspect=h.clientWidth/h.clientHeight;camera.updateProjectionMatrix();renderer.setSize(h.clientWidth,h.clientHeight)}
 function on3dDown(e){const r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(scene.children,true);let obj=hits.find(h=>{let p=h.object;while(p){if(p.userData?.itemId)return true;p=p.parent}return false});if(obj){let p=obj.object;while(p&&!p.userData?.itemId)p=p.parent;if(p){state.selected=p.userData.itemId;renderAll()}}}
 function on3dMove(e){if(!dragging||!dragItem)return}
-function showTab(which){const two=which==="2d";$("plan2d").style.display=two?"block":"none";$("view3d").style.display=two?"none":"block";$("tab2d").classList.toggle("active",two);$("tab3d").classList.toggle("active",!two);if(!two&&renderer)resize3D();if(!two&&!threeReady)init3D()}
+function showTab(which){const two=which==="2d";$("plan2d").style.display=two?"block":"none";$("view3d").style.display=two?"none":"block";$("tab2d").classList.toggle("active",two);$("tab3d").classList.toggle("active",!two);if(two){requestAnimationFrame(()=>draw2D())}else{if(!threeReady)init3D();requestAnimationFrame(resize3D)}}
 $("tab2d").onclick=()=>showTab("2d");$("tab3d").onclick=()=>showTab("3d");
 
 const canvas=$("plan2d"),ctx=canvas.getContext("2d");let scale=1,offsetX=0,offsetY=0,activePointer=null,lastX=0,lastY=0;
@@ -323,7 +325,7 @@ canvas.addEventListener("pointerup",()=>{dragging=false;dragItem=null;activePoin
 
 function renderList(){
  const box=$("furnitureList");if(!state.items.length){box.innerHTML='<div class="empty">还没有家具</div>';return}
- box.innerHTML="";for(const it of state.items){const row=document.createElement("div");row.className="furniture-row";const name=document.createElement("span");name.textContent=(defaults[it.type]?.emoji||"📦")+" "+it.name;name.style.flex="1";const tag=document.createElement("span");tag.className="badge";tag.textContent=it.id===state.selected?"已选中":"选择";row.append(name,tag);row.onclick=()=>{state.selected=it.id;renderAll()};box.append(row)}
+ box.innerHTML="";for(const it of state.items){const row=document.createElement("div");row.className="furniture-row";const check=document.createElement("input");check.type="checkbox";check.checked=batchSelected.has(it.id);check.setAttribute("aria-label","勾选"+it.name);check.style.width="18px";check.style.flex="0 0 18px";check.onchange=()=>{if(check.checked)batchSelected.add(it.id);else batchSelected.delete(it.id);updateBatchControls()};const name=document.createElement("span");name.textContent=(defaults[it.type]?.emoji||"📦")+" "+it.name;name.style.flex="1";const tag=document.createElement("span");tag.className="badge";tag.textContent=it.id===state.selected?"当前选中":"点此编辑";row.append(check,name,tag);row.onclick=e=>{if(e.target===check)return;state.selected=it.id;renderAll()};box.append(row)}updateBatchControls();
 }
 function updateProperties(full=true){
  const p=$("propertyPanel"),it=selected();if(!it){p.innerHTML='<div class="empty">请先添加或选择一件家具</div>';return}
@@ -337,6 +339,7 @@ function checkSpace(){
  for(let i=0;i<state.items.length;i++)for(let j=i+1;j<state.items.length;j++){const a=state.items[i],b=state.items[j];if(a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.d&&a.y+a.d>b.y)problems.push(`${a.name} 与 ${b.name} 平面重叠`)}
  $("checkResult").textContent=problems.length?("发现 "+problems.length+" 个问题："+problems.slice(0,5).join("；")):"暂未发现平面越界或重叠。注意：这不是工程安全检查。";
 }
+function updateBatchControls(){const n=batchSelected.size;const b=$("batchDeleteBtn");if(b)b.textContent=`批量删除（${n}）`;const all=$("selectAllBtn");if(all)all.textContent=state.items.length&&n===state.items.length?"取消全选":"全选家具"}
 function renderAll(){draw2D();renderList();updateProperties(true);checkSpace();if(threeReady)rebuild3D();autoSave()}
 function autoSave(){try{localStorage.setItem("vandesign_project",JSON.stringify(exportData()));$("saveStatus").textContent="已自动保存到本机"}catch(e){$("saveStatus").textContent="自动保存空间不足"}}
 function exportData(){return {version:2,L:state.L,W:state.W,H:state.H,wall:state.wall,items:state.items,nextId:state.nextId}}
@@ -423,7 +426,10 @@ async function addRemoteModel(kind){
 }
 document.querySelectorAll("button[data-remote-model]").forEach(b=>b.addEventListener("click",()=>addRemoteModel(b.dataset.remoteModel)));
 $("applyVan").onclick=()=>{state.L=clamp(Number($("vanL").value)||6000,1000,20000);state.W=clamp(Number($("vanW").value)||2200,1200,4000);state.H=clamp(Number($("vanH").value)||2000,1200,4000);state.wall=clamp(Number($("wallT").value)||40,0,200);for(const it of state.items){it.x=clamp(it.x,0,Math.max(0,state.L-it.w));it.y=clamp(it.y,0,Math.max(0,state.W-it.d))}renderAll()};
-$("deleteBtn").onclick=()=>{if(!selected())return;state.items=state.items.filter(i=>i.id!==state.selected);state.selected=state.items[0]?.id??null;renderAll()};
+$("deleteBtn").onclick=()=>{if(!selected())return;state.items=state.items.filter(i=>i.id!==state.selected);batchSelected.delete(state.selected);state.selected=state.items[0]?.id??null;renderAll()};
+$("selectAllBtn").onclick=()=>{if(batchSelected.size===state.items.length&&state.items.length)batchSelected.clear();else state.items.forEach(i=>batchSelected.add(i.id));renderList()};
+$("clearSelectBtn").onclick=()=>{batchSelected.clear();renderList()};
+$("batchDeleteBtn").onclick=()=>{const ids=new Set(batchSelected);if(!ids.size){alert("请先勾选要删除的家具。");return}if(!confirm(`确定批量删除选中的 ${ids.size} 件家具吗？建议先导出 JSON 备份。`))return;state.items=state.items.filter(i=>!ids.has(i.id));batchSelected.clear();if(!state.items.some(i=>i.id===state.selected))state.selected=state.items[0]?.id??null;renderAll()};
 $("duplicateBtn").onclick=()=>{const it=selected();if(!it)return;const copy={...it,id:state.nextId++,x:clamp(it.x+150,0,state.L-it.w),y:clamp(it.y+150,0,state.W-it.d)};state.items.push(copy);state.selected=copy.id;renderAll()};
 $("saveBtn").onclick=()=>{autoSave();$("saveStatus").textContent="设计已保存到当前设备"};
 $("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(exportData(),null,2)],{type:"application/json"});downloadBlob(blob,"VanDesign-设计方案.json")};
@@ -448,6 +454,8 @@ $("fileInput").onchange=async e=>{
  }catch(err){console.error(err);alert("导入失败："+err.message)}
  e.target.value="";
 };
+window.addEventListener("resize",()=>{if($("plan2d").style.display!=="none")requestAnimationFrame(draw2D);if(threeReady&&$("view3d").style.display!=="none")resize3D()});
+if(typeof ResizeObserver!=="undefined"){const planObserver=new ResizeObserver(()=>{if($("plan2d").style.display!=="none")draw2D()});planObserver.observe($("plan2d").parentElement)}
 window.addEventListener("beforeunload",autoSave);
 try{const old=localStorage.getItem("vandesign_project");if(old)loadData(JSON.parse(old));else renderAll()}catch(e){renderAll()}
 syncDims();
