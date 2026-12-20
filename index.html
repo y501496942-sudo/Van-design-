@@ -1,0 +1,280 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VanDesign 房车设计师</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#edf2fa;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:17px;background:#182438;border-bottom:1px solid #34445d}
+h1{font-size:21px;margin:0 0 5px}
+small{color:#aab8cc}
+main{padding:12px;max-width:900px;margin:auto}
+.panel{background:#1b293d;border:1px solid #34445d;border-radius:13px;padding:13px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 12px}
+label{font-size:12px;color:#b9c7d9;display:block;margin-bottom:5px}
+input,select,button{font:inherit;border-radius:8px;border:1px solid #465873;padding:9px;background:#111d2e;color:white}
+input{width:100%;min-width:0}
+button{background:#2866bd;border:0;font-size:13px;padding:10px 12px;cursor:pointer}
+button:active{opacity:.7}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tools{display:flex;flex-wrap:wrap;gap:7px}
+.tools button{flex:1 1 28%}
+canvas{display:block;width:100%;height:auto;background:#f1f4f7;border-radius:9px;touch-action:none}
+#view3d{height:320px;width:100%;background:#e8edf3;border-radius:9px;overflow:hidden}
+#view3d canvas{width:100%;height:100%;touch-action:pan-y}
+.itemrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #34445d}
+.itemrow button{padding:7px 10px}
+.itemrow span{flex:1;font-size:13px}
+.active{outline:2px solid #62a5ff}
+.note{font-size:12px;color:#aab8cc;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+<h1>🚐 VanDesign 房车设计师</h1>
+<small>移动端房车布局设计工作台 · 第一版</small>
+</header>
+<main>
+<section class="panel">
+<h2>① 车厢尺寸（毫米）</h2>
+<div class="fields">
+<div><label>长度</label><input id="length" type="number" value="6000"></div>
+<div><label>宽度</label><input id="width" type="number" value="2200"></div>
+<div><label>高度</label><input id="height" type="number" value="2100"></div>
+</div>
+<button style="margin-top:10px;width:100%" onclick="resizeVan()">应用车厢尺寸</button>
+</section>
+
+<section class="panel">
+<h2>② 家具库</h2>
+<div class="tools" id="furnitureButtons"></div>
+<p class="note">点击家具添加到车厢。可以在平面图中拖动家具。</p>
+</section>
+
+<section class="panel">
+<h2>③ 2D 平面布局</h2>
+<canvas id="plan" width="900" height="500"></canvas>
+<p class="note">俯视图：拖动家具改变位置，点击家具选中。蓝色框表示当前选中的家具。</p>
+</section>
+
+<section class="panel">
+<h2>④ 家具属性编辑</h2>
+<div id="emptyTip" class="note">请先添加或选中一个家具。</div>
+<div id="editor" style="display:none">
+<div class="fields">
+<div><label>长度 mm</label><input id="itemL" type="number"></div>
+<div><label>宽度 mm</label><input id="itemW" type="number"></div>
+<div><label>高度 mm</label><input id="itemH" type="number"></div>
+</div>
+<div class="fields" style="margin-top:9px">
+<div><label>横向位置 X</label><input id="itemX" type="number"></div>
+<div><label>纵向位置 Y</label><input id="itemY" type="number"></div>
+<div><label>颜色</label><input id="itemColor" type="color" value="#d5a56c"></div>
+</div>
+<div class="tools" style="margin-top:10px">
+<button onclick="applyItem()">应用修改</button>
+<button onclick="rotateItem()">旋转90°</button>
+<button onclick="deleteItem()" style="background:#a83d48">删除家具</button>
+</div>
+</div>
+</section>
+
+<section class="panel">
+<h2>⑤ 3D 空间预览</h2>
+<div id="view3d"></div>
+<p class="note">可以旋转、缩放查看车厢。3D 模型会根据家具布局更新，需要手机联网加载 3D 组件。</p>
+</section>
+
+<section class="panel">
+<h2>⑥ 设计文件</h2>
+<div class="tools">
+<button onclick="saveDesign()">保存设计</button>
+<button onclick="loadDesign()">读取设计</button>
+<button onclick="exportDesign()">导出 JSON</button>
+<button onclick="clearDesign()" style="background:#a83d48">清空布局</button>
+</div>
+<p class="note">保存设计会保存在当前浏览器中。导出 JSON 可将设计数据保存到文件。</p>
+</section>
+</main>
+
+<script>
+const types=[
+["单人床",1900,800,450,"#c49b72"],
+["双人床",1900,1400,450,"#c49b72"],
+["沙发",1600,700,800,"#6487a9"],
+["厨房柜",1200,600,900,"#b58c62"],
+["冰箱",600,600,1500,"#aab8c5"],
+["水槽",600,500,850,"#8eb7c5"],
+["灶台",600,500,850,"#555d6b"],
+["餐桌",900,600,750,"#bc9a70"],
+["马桶",500,700,450,"#e4e7eb"],
+["淋浴",800,800,1900,"#80aebe"],
+["储物柜",800,450,1800,"#a77c50"],
+["吊柜",1000,350,500,"#c49b72"]
+];
+let van={l:6000,w:2200,h:2100};
+let items=[],selected=-1,drag=-1;
+const canvas=document.getElementById("plan");
+const ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+types.forEach((t,i)=>{
+let b=document.createElement("button");
+b.textContent="+ "+t[0];
+b.onclick=()=>addItem(i);
+$("furnitureButtons").appendChild(b);
+});
+function addItem(i){
+let t=types[i];
+items.push({name:t[0],l:t[1],w:t[2],h:t[3],x:200+(items.length%3)*900,y:200+Math.floor(items.length/3)*750,color:t[4],rot:0});
+selected=items.length-1;
+draw();edit();update3d();
+}
+function scale(){return Math.min(820/van.l,430/van.w)}
+function draw(){
+ctx.clearRect(0,0,900,500);
+let s=scale(),ox=(900-van.l*s)/2,oy=(500-van.w*s)/2;
+ctx.fillStyle="#fff";ctx.fillRect(ox,oy,van.l*s,van.w*s);
+ctx.strokeStyle="#26384c";ctx.lineWidth=5;ctx.strokeRect(ox,oy,van.l*s,van.w*s);
+ctx.fillStyle="#26384c";ctx.font="18px sans-serif";
+ctx.fillText("车头 ↑",ox+van.l*s/2-30,oy-12);
+items.forEach((it,i)=>{
+let w=(it.rot?it.w:it.l)*s,h=(it.rot?it.l:it.w)*s;
+let x=ox+it.x*s,y=oy+it.y*s;
+ctx.fillStyle=it.color;ctx.fillRect(x,y,w,h);
+ctx.strokeStyle=i===selected?"#1769d2":"#594b3e";
+ctx.lineWidth=i===selected?5:2;ctx.strokeRect(x,y,w,h);
+ctx.fillStyle="#172334";ctx.font="bold 15px sans-serif";
+ctx.textAlign="center";ctx.textBaseline="middle";
+ctx.fillText(it.name,x+w/2,y+h/2);
+});
+ctx.textAlign="left";ctx.textBaseline="alphabetic";
+}
+function edit(){
+$("emptyTip").style.display=selected<0?"block":"none";
+$("editor").style.display=selected<0?"none":"block";
+if(selected<0)return;
+let it=items[selected];
+$("itemL").value=it.l;$("itemW").value=it.w;$("itemH").value=it.h;
+$("itemX").value=it.x;$("itemY").value=it.y;$("itemColor").value=it.color;
+}
+function applyItem(){
+let it=items[selected];if(!it)return;
+it.l=Math.max(50,+$("itemL").value||50);
+it.w=Math.max(50,+$("itemW").value||50);
+it.h=Math.max(50,+$("itemH").value||50);
+it.x=Math.max(0,+$("itemX").value||0);
+it.y=Math.max(0,+$("itemY").value||0);
+it.color=$("itemColor").value;
+draw();edit();update3d();
+}
+function rotateItem(){if(!items[selected])return;items[selected].rot=1-items[selected].rot;draw();update3d()}
+function deleteItem(){if(selected<0)return;items.splice(selected,1);selected=-1;draw();edit();update3d()}
+function resizeVan(){
+van.l=Math.max(1000,+$("length").value||6000);
+van.w=Math.max(1000,+$("width").value||2200);
+van.h=Math.max(1000,+$("height").value||2100);
+draw();update3d();
+}
+function point(e){
+let r=canvas.getBoundingClientRect();
+return {x:(e.clientX-r.left)*900/r.width,y:(e.clientY-r.top)*500/r.height};
+}
+function hit(p){
+let s=scale(),ox=(900-van.l*s)/2,oy=(500-van.w*s)/2;
+for(let i=items.length-1;i>=0;i--){
+let it=items[i],w=(it.rot?it.w:it.l)*s,h=(it.rot?it.l:it.w)*s;
+if(p.x>=ox+it.x*s&&p.x<=ox+it.x*s+w&&p.y>=oy+it.y*s&&p.y<=oy+it.y*s+h)return i;
+}return -1;
+}
+canvas.addEventListener("pointerdown",e=>{
+let p=point(e);selected=hit(p);drag=selected;
+if(drag>=0)canvas.setPointerCapture(e.pointerId);
+draw();edit();
+});
+canvas.addEventListener("pointermove",e=>{
+if(drag<0)return;
+let p=point(e),s=scale(),ox=(900-van.l*s)/2,oy=(500-van.w*s)/2;
+let it=items[drag];
+it.x=Math.max(0,Math.min(van.l-it.l,(p.x-ox)/s));
+it.y=Math.max(0,Math.min(van.w-it.w,(p.y-oy)/s));
+draw();edit();
+});
+canvas.addEventListener("pointerup",()=>{drag=-1;update3d()});
+function saveDesign(){
+localStorage.setItem("vandesign",JSON.stringify({van,items}));
+alert("设计已保存在当前浏览器！");
+}
+function loadDesign(){
+let d=localStorage.getItem("vandesign");
+if(!d){alert("没有找到保存的设计");return}
+try{let v=JSON.parse(d);van=v.van;items=v.items;selected=-1;
+$("length").value=van.l;$("width").value=van.w;$("height").value=van.h;
+draw();edit();update3d();alert("读取成功！");
+}catch(e){alert("文件读取失败")}
+}
+function exportDesign(){
+let blob=new Blob([JSON.stringify({van,items},null,2)],{type:"application/json"});
+let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="VanDesign.json";a.click();
+URL.revokeObjectURL(a.href);
+}
+function clearDesign(){
+if(!confirm("确定清空所有家具吗？"))return;
+items=[];selected=-1;draw();edit();update3d();
+}
+
+let scene,camera,renderer,controls,THREE;
+async function init3d(){
+try{
+THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+const mod=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js");
+scene=new THREE.Scene();scene.background=new THREE.Color("#e8edf3");
+camera=new THREE.PerspectiveCamera(45,1,.1,50000);
+renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+$("view3d").appendChild(renderer.domElement);
+controls=new mod.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x667788,2));
+let light=new THREE.DirectionalLight(0xffffff,2);light.position.set(5000,7000,5000);scene.add(light);
+camera.position.set(8000,6500,8500);
+controls.target.set(0,500,0);
+window.addEventListener("resize",resize3d);
+resize3d();update3d();animate();
+}catch(e){$("view3d").innerHTML='<p style="padding:20px;color:#333">3D 组件暂时无法加载。请检查网络，稍后刷新页面重试。</p>'}
+}
+function resize3d(){
+if(!renderer)return;
+let w=$("view3d").clientWidth,h=$("view3d").clientHeight;
+camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);
+}
+function update3d(){
+if(!scene||!THREE)return;
+while(scene.children.length>2)scene.remove(scene.children[2]);
+let floor=new THREE.Mesh(new THREE.BoxGeometry(van.l,40,van.w),new THREE.MeshStandardMaterial({color:"#d9dfe5"}));
+floor.position.y=0;scene.add(floor);
+let wallmat=new THREE.MeshStandardMaterial({color:"#9eacba",transparent:true,opacity:.25});
+function wall(x,y,z,w,h,d){
+let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallmat);m.position.set(x,y,z);scene.add(m);
+}
+wall(0,van.h/2,-van.w/2,van.l,van.h,35);
+wall(-van.l/2,van.h/2,0,35,van.h,van.w);
+wall(van.l/2,van.h/2,0,35,van.h,van.w);
+items.forEach(it=>{
+let w=it.rot?it.w:it.l,d=it.rot?it.l:it.w;
+let mat=new THREE.MeshStandardMaterial({color:it.color});
+let mesh=new THREE.Mesh(new THREE.BoxGeometry(w,it.h,d),mat);
+mesh.position.set(-van.l/2+it.x+w/2,it.h/2,-van.w/2+it.y+d/2);
+scene.add(mesh);
+});
+}
+function animate(){
+if(!renderer)return;
+requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);
+}
+draw();edit();init3d();
+</script>
+</body>
+</html>
