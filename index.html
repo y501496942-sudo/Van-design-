@@ -51,6 +51,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 14px 18px;color:var(--muted);fon
 #fileInput{display:none}
 @media(max-width:950px){main{grid-template-columns:1fr}.panel{order:2}.workspace{order:1}.view,#view3d{min-height:380px}#plan2d{height:420px}#view3d{height:420px}.catalog{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:430px){main{padding:8px;gap:8px}.panel{padding:11px}.view,#view3d{min-height:340px}#plan2d{height:360px}#view3d{height:360px}.catalog{grid-template-columns:repeat(3,1fr)}.item{padding:7px;min-height:66px}.item span{font-size:18px}.item b{font-size:10px}}
+.furniture-store{border:1px solid var(--line);border-radius:13px;padding:11px;background:#fbfcfb;margin-top:10px}.store-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.store-head h3{font-size:14px;margin:0 0 4px;color:#23372b}.store-head p{font-size:11px;line-height:1.5;color:var(--muted);margin:0 0 10px}.store-count{font-size:10px;background:#e7eee8;color:#476052;padding:5px 8px;border-radius:20px;white-space:nowrap}.store-layout{display:grid;grid-template-columns:104px minmax(0,1fr);gap:9px;margin-top:9px}.category-nav{display:flex;flex-direction:column;gap:5px}.category{background:#f0f3f0;color:#4b5b51;text-align:left;padding:8px 7px;font-size:11px;border:1px solid transparent}.category.active{background:#e3efe7;color:#216341;border-color:#b9d4c2}.category small{float:right}.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-content:start}.product-card{border:1px solid #dfe5df;border-radius:10px;background:#fff;padding:9px;min-width:0;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:5px}.product-card .product-icon{height:43px;border-radius:7px;background:linear-gradient(135deg,#eef2ee,#e3e9e3);display:grid;place-items:center;font-size:23px}.product-card strong{font-size:11px;line-height:1.35}.product-card small{font-size:9px;line-height:1.35;color:#6c7770}.product-card .add-label{font-size:10px;color:#287451;font-weight:700;margin-top:auto}.store-foot{font-size:10px;line-height:1.5;color:#68756d;background:#f0f3f0;padding:8px;border-radius:8px;margin-top:9px}@media(max-width:900px){main{grid-template-columns:1fr}.store-layout{grid-template-columns:1fr}.category-nav{flex-direction:row;overflow-x:auto;padding-bottom:3px}.category{white-space:nowrap}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -76,21 +77,15 @@ footer{max-width:1400px;margin:0 auto;padding:0 14px 18px;color:var(--muted);fon
     <div><label>墙体厚度 mm</label><input id="wallT" type="number" min="0" max="200" value="40"></div>
   </div>
   <div class="btnrow" style="margin-top:9px"><button id="applyVan">应用尺寸</button><button class="secondary" id="resetView">重置视角</button></div>
-  <h3>添加家具</h3>
-  <div class="catalog" id="catalog">
-    <button class="item" data-type="bed"><span>🛏️</span><b>双人床</b></button>
-    <button class="item" data-type="singlebed"><span>🛏</span><b>单人床</b></button>
-    <button class="item" data-type="sofa"><span>🛋️</span><b>沙发</b></button>
-    <button class="item" data-type="kitchen"><span>🍳</span><b>厨房柜</b></button>
-    <button class="item" data-type="fridge"><span>🧊</span><b>冰箱</b></button>
-    <button class="item" data-type="table"><span>🪑</span><b>餐桌</b></button>
-    <button class="item" data-type="toilet"><span>🚽</span><b>马桶</b></button>
-    <button class="item" data-type="shower"><span>🚿</span><b>淋浴间</b></button>
-    <button class="item" data-type="cabinet"><span>🗄️</span><b>储物柜</b></button>
-    <button class="item" data-type="overhead"><span>📦</span><b>吊柜</b></button>
-    <button class="item" data-type="seat"><span>💺</span><b>旋转座椅</b></button>
-    <button class="item" data-type="sink"><span>🚰</span><b>水槽柜</b></button>
-  </div>
+  <section class="furniture-store">
+    <div class="store-head"><div><h3>房车家具与设备选型库</h3><p>按真实设备类别查找。先放入可编辑尺寸模型，再逐步补充有来源的品牌型号。</p></div><span class="store-count">20 类</span></div>
+    <input id="catalogSearch" type="text" placeholder="搜索：床、冰箱、微波炉、品牌或型号…">
+    <div class="store-layout"><nav id="catalogCategories" class="category-nav" aria-label="家具分类">
+      <button class="category active" data-category="all">全部分类 <small>20</small></button>
+      <button class="category" data-category="storage">收纳系统</button><button class="category" data-category="bedroom">卧室</button><button class="category" data-category="living">客厅</button><button class="category" data-category="kitchen">厨房设备</button><button class="category" data-category="bathroom">卫浴</button><button class="category" data-category="appliance">电器</button>
+    </nav><div id="catalog" class="product-grid"></div></div>
+    <div class="store-foot">当前标注“尺寸占位模型”的项目不是品牌商品，也不代表真实在售 SKU。真实商品图片、品牌型号、重量与 3D/CAD 文件会逐项核实来源和授权后收录。</div>
+  </section>
   <h3>导入真实家具模型</h3>
   <button class="secondary" id="importModel" style="width:100%">＋ 导入 GLB / GLTF 模型</button>
   <input id="fileInput" type="file" accept=".glb,.gltf,.bin,.png,.jpg,.jpeg">
@@ -153,18 +148,18 @@ const $=id=>document.getElementById(id);
 const state={L:6000,W:2200,H:2000,wall:40,items:[],selected:null,nextId:1};
 const batchSelected=new Set();
 const defaults={
- bed:{name:"双人床",w:1400,d:1900,h:520,emoji:"🛏️"},
- singlebed:{name:"单人床",w:900,d:1900,h:500,emoji:"🛏"},
- sofa:{name:"布艺沙发",w:1600,d:800,h:850,emoji:"🛋️"},
- kitchen:{name:"厨房柜",w:1200,d:600,h:900,emoji:"🍳"},
- fridge:{name:"冰箱",w:550,d:600,h:1250,emoji:"🧊"},
- table:{name:"餐桌",w:900,d:600,h:740,emoji:"🪑"},
- toilet:{name:"房车马桶",w:400,d:500,h:420,emoji:"🚽"},
- shower:{name:"淋浴间",w:800,d:800,h:1900,emoji:"🚿"},
- cabinet:{name:"储物柜",w:600,d:450,h:1100,emoji:"🗄️"},
- overhead:{name:"吊柜",w:1000,d:350,h:450,emoji:"📦"},
- seat:{name:"旋转座椅",w:600,d:650,h:1050,emoji:"💺"},
- sink:{name:"水槽柜",w:700,d:600,h:900,emoji:"🚰"}
+ bed:{name:"双人床",w:1400,d:1900,h:520,emoji:"🛏️"},singlebed:{name:"单人床",w:900,d:1900,h:500,emoji:"🛏️"},
+ storagebed:{name:"床下储物床",w:1400,d:1900,h:650,emoji:"🛏️"},sofa:{name:"房车沙发",w:1600,d:800,h:850,emoji:"🛋️"},
+ liftTable:{name:"升降桌",w:800,d:500,h:720,emoji:"▤"},slideTable:{name:"床内嵌推拉桌",w:700,d:450,h:720,emoji:"▤"},
+ kitchen:{name:"厨房台面",w:1200,d:600,h:900,emoji:"▰"},sink:{name:"单槽洗碗池 / 水槽",w:700,d:600,h:900,emoji:"🚰"},
+ induction:{name:"电磁炉",w:300,d:400,h:80,emoji:"◉"},gasHob:{name:"煤气灶",w:450,d:400,h:100,emoji:"♨️"},
+ hood:{name:"抽油烟机",w:600,d:350,h:180,emoji:"▱"},microwave:{name:"微波炉",w:500,d:400,h:300,emoji:"▣"},
+ oven:{name:"烤箱",w:500,d:500,h:450,emoji:"▣"},dishwasher:{name:"洗碗机",w:450,d:550,h:600,emoji:"▤"},
+ fridge:{name:"房车冰箱",w:550,d:600,h:1250,emoji:"🧊"},toilet:{name:"房车马桶",w:400,d:500,h:420,emoji:"🚽"},
+ washbasin:{name:"洗手池",w:450,d:400,h:850,emoji:"🚰"},shower:{name:"淋浴设备",w:800,d:800,h:1900,emoji:"🚿"},
+ bathroomWall:{name:"卫生间隔断",w:800,d:40,h:1900,emoji:"▥"},aircon:{name:"房车空调",w:650,d:600,h:280,emoji:"❄️"},
+ washer:{name:"洗衣机",w:500,d:500,h:700,emoji:"◉"},dryer:{name:"烘干机",w:500,d:500,h:700,emoji:"◉"},
+ cabinet:{name:"储物柜",w:600,d:450,h:1100,emoji:"🗄️"},overhead:{name:"吊顶柜 / 吊柜",w:1000,d:350,h:450,emoji:"▤"},table:{name:"餐桌",w:900,d:600,h:740,emoji:"▤"},seat:{name:"旋转座椅",w:600,d:650,h:1050,emoji:"💺"}
 };
 const palette=["#b78c62","#d6c2a6","#788c80","#a7b6bf","#c7a0a0","#e0d6c5"];
 let scene,camera,renderer,controls,raycaster,mouse,threeReady=false,dragging=false,dragItem=null,dragOffset=new THREE.Vector3(),modelCache=new Map();
@@ -403,7 +398,42 @@ $("vehicleCatalog").addEventListener("click",e=>{const b=e.target.closest("butto
 $("toggleVehicleShell").onclick=()=>{vehicleTransparent=!vehicleTransparent;if(vehicleSceneRoot)vehicleSceneRoot.visible=vehicleTransparent;$("toggleVehicleShell").textContent=vehicleTransparent?"隐藏车身参考":"显示车身参考";autoSave()};
 $("clearVehicle").onclick=()=>{if(vehicleSceneRoot&&scene){scene.remove(vehicleSceneRoot);disposeObject(vehicleSceneRoot)}vehicleSceneRoot=null;activeVehicleId=null;$("vehicleStatus").textContent="已移除车型参考，当前车厢尺寸和家具保留。";autoSave()};
 function addByType(t){const it=makeItem(t);it.x=clamp(it.x,0,state.L-it.w);it.y=clamp(it.y,0,state.W-it.d);renderAll()}
+const catalogProducts=[
+ {type:"overhead",name:"吊顶柜 / 吊柜",cat:"storage",icon:"▤",dims:"1000 × 350 × 450 mm"},
+ {type:"cabinet",name:"储物柜",cat:"storage",icon:"▥",dims:"600 × 450 × 1100 mm"},
+ {type:"bed",name:"双人床",cat:"bedroom",icon:"▰",dims:"1400 × 1900 × 520 mm"},
+ {type:"singlebed",name:"单人床 / 上下铺",cat:"bedroom",icon:"▰",dims:"900 × 1900 × 500 mm"},
+ {type:"storagebed",name:"床下储物",cat:"bedroom",icon:"▤",dims:"1400 × 1900 × 650 mm"},
+ {type:"sofa",name:"沙发 / 卡座",cat:"living",icon:"▰",dims:"1600 × 800 × 850 mm"},
+ {type:"liftTable",name:"升降桌",cat:"living",icon:"▤",dims:"800 × 500 × 720 mm"},
+ {type:"slideTable",name:"床内嵌推拉桌",cat:"living",icon:"▤",dims:"700 × 450 × 720 mm"},
+ {type:"kitchen",name:"厨房台面",cat:"kitchen",icon:"▰",dims:"1200 × 600 × 900 mm"},
+ {type:"sink",name:"单槽洗碗池 / 水槽",cat:"kitchen",icon:"▱",dims:"700 × 600 × 900 mm"},
+ {type:"induction",name:"电磁炉",cat:"kitchen",icon:"◉",dims:"300 × 400 × 80 mm"},
+ {type:"gasHob",name:"煤气灶",cat:"kitchen",icon:"♨",dims:"450 × 400 × 100 mm"},
+ {type:"hood",name:"抽油烟机",cat:"kitchen",icon:"▱",dims:"600 × 350 × 180 mm"},
+ {type:"microwave",name:"微波炉",cat:"kitchen",icon:"▣",dims:"500 × 400 × 300 mm"},
+ {type:"oven",name:"烤箱",cat:"kitchen",icon:"▣",dims:"500 × 500 × 450 mm"},
+ {type:"dishwasher",name:"洗碗机",cat:"kitchen",icon:"▤",dims:"450 × 550 × 600 mm"},
+ {type:"fridge",name:"冰箱",cat:"kitchen",icon:"▯",dims:"550 × 600 × 1250 mm"},
+ {type:"toilet",name:"马桶",cat:"bathroom",icon:"▰",dims:"400 × 500 × 420 mm"},
+ {type:"washbasin",name:"洗手池",cat:"bathroom",icon:"▱",dims:"450 × 400 × 850 mm"},
+ {type:"shower",name:"淋浴",cat:"bathroom",icon:"♨",dims:"800 × 800 × 1900 mm"},
+ {type:"bathroomWall",name:"卫生间隔断",cat:"bathroom",icon:"▥",dims:"800 × 40 × 1900 mm"},
+ {type:"aircon",name:"空调",cat:"appliance",icon:"❄",dims:"650 × 600 × 280 mm"},
+ {type:"washer",name:"洗衣机",cat:"appliance",icon:"◉",dims:"500 × 500 × 700 mm"},
+ {type:"dryer",name:"烘干机",cat:"appliance",icon:"◉",dims:"500 × 500 × 700 mm"}
+];
+let activeCatalogCategory="all";
+function renderCatalog(){
+ const q=($("catalogSearch")?.value||"").trim().toLowerCase();
+ const shown=catalogProducts.filter(p=>(activeCatalogCategory==="all"||p.cat===activeCatalogCategory)&&(!q||(p.name+" "+p.dims+" "+p.type).toLowerCase().includes(q)));
+ $("catalog").innerHTML=shown.map(p=>'<button class="product-card" data-type="'+p.type+'"><span class="product-icon">'+p.icon+'</span><strong>'+p.name+'</strong><small>通用尺寸参考 · '+p.dims+'</small><small>非品牌 SKU · 可编辑尺寸</small><span class="add-label">＋ 添加到设计</span></button>').join("")||'<div class="empty">没有找到匹配项目，试试其他关键词。</div>';
+}
+$("catalogCategories").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;activeCatalogCategory=b.dataset.category;document.querySelectorAll(".category").forEach(x=>x.classList.toggle("active",x===b));renderCatalog()});
+$("catalogSearch").addEventListener("input",renderCatalog);
 $("catalog").addEventListener("click",e=>{const b=e.target.closest("button[data-type]");if(b)addByType(b.dataset.type)});
+renderCatalog();
 const layoutTemplates={
  "b-couple":[
   ["bed","后置双人床",3600,250,1400,1900,520],
