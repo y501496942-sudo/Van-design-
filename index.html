@@ -269,42 +269,59 @@ function createFurniture(it){
  }
  case "sofa":{
   const seatY=Math.min(.43,h*.48),backH=Math.min(.48,h*.55);
-  box(g,w*.94,.20,d*.88,0,.13,0,dark);
-  box(g,w*.86,.13,d*.66,0,seatY,0,fabric);
-  for(let k=-1;k<=1;k++)box(g,w*.285,.10,d*.60,k*w*.29,seatY+.11,0,fabric);
-  box(g,w*.92,backH,.17,0,.20+backH/2,-d*.37,fabric);
-  for(let k=-1;k<=1;k++){
-   const x=k*w*.29;
-   const pillow=box(g,w*.23,backH*.48,.075,x,.28+backH*.64,-d*.265,k===0?"#d9c7ad":"#aab6a8");
-   pillow.rotation.x=-.10;
-  }
-  for(const side of [-1,1]){
-   box(g,.12,.34,d*.88,side*w*.44,.26,0,wood);
-   box(g,.13,.07,d*.90,side*w*.44,.44,0,"#b18c68");
-   for(const z of [-1,1])box(g,.055,.16,.055,side*w*.39,.08,z*d*.36,dark);
+  const dinette=/(dinette|facing)/i.test(it.model||"");
+  if(dinette){
+   // RV dinette bench: timber storage plinth, upholstered seat and tall padded back.
+   box(g,w*.96,Math.min(.34,h*.42),d*.88,0,Math.min(.17,h*.21),0,wood);
+   box(g,w*.92,.045,d*.84,0,Math.min(.34,h*.42),0,"#8c694d");
+   box(g,w*.90,.15,d*.78,0,Math.min(.44,h*.53),0,fabric);
+   box(g,w*.91,Math.min(.34,h*.40),.13,0,Math.min(.64,h*.77),-d*.37,fabric);
+   box(g,w*.94,.035,.15,0,Math.min(.47,h*.56),-d*.37,"#d5c3ad");
+   for(const side of [-1,1]){box(g,.035,.035,d*.82,side*w*.46,Math.min(.36,h*.43),0,"#b18b67");}
+   for(let k=0;k<2;k++){const x=(k-.5)*w*.46;box(g,w*.40,.018,.025,x,Math.min(.12,h*.15),d*.445,"#c8b79f");handle(x,Math.min(.12,h*.15),d*.465,.07)}
+  }else{
+   box(g,w*.94,.20,d*.88,0,.13,0,dark);
+   box(g,w*.86,.13,d*.66,0,seatY,0,fabric);
+   for(let k=-1;k<=1;k++)box(g,w*.285,.10,d*.60,k*w*.29,seatY+.11,0,fabric);
+   box(g,w*.92,backH,.17,0,.20+backH/2,-d*.37,fabric);
+   for(let k=-1;k<=1;k++){const x=k*w*.29;const pillow=box(g,w*.23,backH*.48,.075,x,.28+backH*.64,-d*.265,k===0?"#d9c7ad":"#aab6a8");pillow.rotation.x=-.10}
+   for(const side of [-1,1]){box(g,.12,.34,d*.88,side*w*.44,.26,0,wood);box(g,.13,.07,d*.90,side*w*.44,.44,0,"#b18c68");for(const z of [-1,1])box(g,.055,.16,.055,side*w*.39,.08,z*d*.36,dark)}
   }
   break;
  }
- case "kitchen":case "sink":{
+ case "kitchen":{
   const baseH=Math.min(.74,h*.72),top=.055;
   box(g,w,baseH,d,0,baseH/2,0,wood);
   box(g,w*1.035,top,d*1.04,0,baseH+top/2,0,"#d5d0c5");
   const count=Math.max(2,Math.min(4,Math.round(w/.42)));
-  for(let k=0;k<count;k++){
-   const x=-w/2+w*(k+.5)/count;
-   drawer(x,baseH*.28,front+.012,w/count-.025,baseH*.25);
-   drawer(x,baseH*.67,front+.012,w/count-.025,baseH*.30);
-  }
-  // inset sink and curved mixer tap
-  if(it.type==="sink"||it.type==="kitchen"){
-   const sw=w*(it.type==="sink"?.48:.30),sd=d*.48,sx=it.type==="sink"?0:-w*.27;
-   box(g,sw,.025,sd,sx,baseH+top+.005,0,"#879a9a");
-   box(g,sw*.88,.018,sd*.88,sx,baseH+top+.018,0,"#b6c3c0");
-   cyl(g,.018,.018,.17,sx+sw*.30,baseH+top+.10,-d*.18,metal,16);
-   box(g,.018,.10,.018,sx+sw*.30,baseH+top+.15,-d*.18,metal);
-  }
-  // visible backsplash and warm under-cabinet trim
+  for(let k=0;k<count;k++){const x=-w/2+w*(k+.5)/count;drawer(x,baseH*.28,front+.012,w/count-.025,baseH*.25);drawer(x,baseH*.67,front+.012,w/count-.025,baseH*.30)}
   box(g,w,.08,.035,0,baseH+top+.06,-d*.47,"#e7e1d6");
+  break;
+ }
+ case "sink":{
+  const rim=Math.min(.025,h*.18),basinY=Math.max(.035,h*.30);
+  box(g,w*.96,rim,d*.96,0,h*.72,0,"#b9c2bf");
+  box(g,w*.82,Math.max(.025,h*.22),d*.78,0,h*.48,0,"#879b9a");
+  box(g,w*.76,.012,d*.72,0,h*.48+basinY*.12,0,"#52696a");
+  box(g,w*.09,h*.50,.035,-w*.28,h*.78,-d*.34,"#b8c2c0");
+  cyl(g,.014,.014,h*.30,-w*.28,h*.88,-d*.34,"#aab5b2",16);
+  box(g,.018,h*.24,.018,-w*.28,h*.91,-d*.20,"#aab5b2");
+  break;
+ }
+ case "gasHob":case "induction":{
+  box(g,w,h*.18,d,0,h*.09,0,"#252b2a");
+  box(g,w*.94,.018,d*.94,0,h*.19,0,"#353d3b");
+  const burners=it.type==="gasHob"?2:2;
+  for(let k=0;k<burners;k++){
+   const x=(k-(burners-1)/2)*w*.42;
+   if(it.type==="gasHob"){
+    cyl(g,Math.min(w,d)*.115,Math.min(w,d)*.115,.012,x,h*.205,0,"#aeb4b0",24);
+    cyl(g,Math.min(w,d)*.055,Math.min(w,d)*.055,.016,x,h*.22,0,"#333936",20);
+    for(let n=0;n<4;n++){const a=n*Math.PI/2;box(g,.012,.012,Math.min(w,d)*.24,x+Math.cos(a)*Math.min(w,d)*.10,h*.22,Math.sin(a)*Math.min(w,d)*.10,"#89928e")}
+   }else{
+    const ring=new THREE.Mesh(new THREE.RingGeometry(Math.min(w,d)*.075,Math.min(w,d)*.105,32),material("#87918e"));ring.rotation.x=-Math.PI/2;ring.position.set(x,h*.205,0);g.add(ring);
+   }
+  }
   break;
  }
  case "fridge":{
