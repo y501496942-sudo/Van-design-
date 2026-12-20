@@ -74,7 +74,7 @@ main{max-width:1600px;padding:16px;gap:14px;grid-template-columns:270px minmax(0
 #view3d{height:600px;min-height:540px;background:linear-gradient(145deg,#e8e7df,#cbd4ca)}
 #view3d canvas{touch-action:pan-y}
 .view-caption{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;pointer-events:none;color:#f8f6ef;text-shadow:0 1px 5px #000;font-size:10px;letter-spacing:.4px}
-.studio-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px;background:#f7f6f1;border:1px solid #dedbd2;border-radius:12px}.studio-tools button{font-size:11px;padding:9px 11px;min-height:36px}.studio-tools button:disabled{opacity:.38;cursor:not-allowed}.studio-tools .active-tool{background:#dce9dd;color:#315b3d;border:1px solid #b9d0bb}.tool-divider{height:22px;width:1px;background:#d9d8ce}@media(max-width:430px){.studio-tools{gap:5px}.studio-tools button{flex:1 1 auto;padding:9px 7px;font-size:10px}}
+.studio-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px;background:#f7f6f1;border:1px solid #dedbd2;border-radius:12px}.studio-tools button{font-size:11px;padding:9px 11px;min-height:36px}.studio-tools button:disabled{opacity:.38;cursor:not-allowed}.studio-tools .active-tool{background:#dce9dd;color:#315b3d;border:1px solid #b9d0bb}.tool-divider{height:22px;width:1px;background:#d9d8ce}.view-tools{background:#eef1eb}.view-tools button{flex:1 1 auto}.view-tools button.active-tool{background:#dce9dd;color:#315b3d;border:1px solid #b9d0bb}@media(max-width:430px){.studio-tools{gap:5px}.studio-tools button{flex:1 1 auto;padding:9px 7px;font-size:10px}}
 #plan2d{height:600px}
 button{border-radius:9px;background:#55765f}
 button.secondary{background:#eceee8;color:#35443a}
@@ -171,6 +171,7 @@ footer{padding-top:8px}
   <div class="studio-heading"><div><span class="studio-kicker">YOUR VAN · YOUR HOME</span><h2>我的房车空间</h2><p>先感受空间，再精确安排每一件家具。</p></div><span class="studio-live">● 实时设计</span></div>
   <div class="tabs"><button id="tab2d">2D 精确布局</button><button class="active" id="tab3d">3D 沉浸空间</button></div>
   <div class="studio-tools" aria-label="设计操作工具"><button class="secondary" id="undoBtn" disabled>↶ 撤销</button><button class="secondary" id="redoBtn" disabled>↷ 重做</button><span class="tool-divider"></span><button class="secondary" id="rotateLeftBtn" disabled>↶ 左转 15°</button><button class="secondary" id="rotateRightBtn" disabled>↷ 右转 15°</button><button class="secondary active-tool" id="snapBtn" aria-pressed="true">网格吸附：开</button></div>
+  <div class="studio-tools view-tools" aria-label="3D视角"><button class="secondary" id="viewTopBtn">俯视</button><button class="secondary" id="viewFrontBtn">侧视</button><button class="secondary" id="viewInteriorBtn">室内视角</button><button class="secondary" id="walkBtn">进入漫游</button><button class="secondary" id="cutawayBtn" aria-pressed="false">剖切观察：关</button></div>
   <div class="view">
     <canvas id="plan2d" style="display:none"></canvas>
     <div id="view3d"></div>
@@ -204,6 +205,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 const $=id=>document.getElementById(id);
 const state={L:6000,W:2200,H:2000,wall:40,items:[],selected:null,nextId:1};
 let snapEnabled=true,historyPast=[],historyFuture=[],historySignature=null,historyApplying=false;
+let cutawayEnabled=false,walkMode=false;
 function historySnapshot(){return {L:state.L,W:state.W,H:state.H,wall:state.wall,items:state.items.map(it=>({...it})),nextId:state.nextId}}
 function historyKey(data){return JSON.stringify(data)}
 function syncHistoryButtons(){$("undoBtn").disabled=historyPast.length===0;$("redoBtn").disabled=historyFuture.length===0;$("rotateLeftBtn").disabled=!selected();$("rotateRightBtn").disabled=!selected()}
@@ -522,7 +524,7 @@ function rebuild3D(){
  for(let z=-W/2+.18;z<W/2;z+=.19){const seam=new THREE.Mesh(new THREE.BoxGeometry(L-.08,.004,.006),material("#80664f"));seam.position.set(0,.093,z);shell.add(seam)}
  for(const x of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.035,.12,W),material("#8b6b50"));rail.position.set(x*(L/2-.025),.14,0);shell.add(rail)}
  const back=new THREE.Mesh(new THREE.BoxGeometry(L,H,t),wallMat);back.position.set(0,H/2,-W/2);shell.add(back);
- const left=new THREE.Mesh(new THREE.BoxGeometry(t,H,W),wallMat);left.position.set(-L/2,H/2,0);shell.add(left);
+ const left=new THREE.Mesh(new THREE.BoxGeometry(t,H,W),wallMat);left.position.set(-L/2,H/2,0);left.visible=!cutawayEnabled;shell.add(left);
  const right=new THREE.Mesh(new THREE.BoxGeometry(t,H,W),wallMat);right.position.set(L/2,H/2,0);shell.add(right);
  // Side windows with timber frames and blue-tinted glazing.
  for(const side of [-1,1]){
@@ -554,6 +556,34 @@ function wScale(o,it){const s=getSize(o);return (it.w/1000)/(s.x||1)}
 function hScale(o,it){const s=getSize(o);return (it.h/1000)/(s.y||1)}
 function dScale(o,it){const s=getSize(o);return (it.d/1000)/(s.z||1)}
 function animate(){if(!threeReady)return;requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
+function focusView(mode){
+ if(!threeReady)init3D();
+ const L=state.L/1000,W=state.W/1000,H=state.H/1000;
+ walkMode=false;$("walkBtn").textContent="进入漫游";controls.enabled=true;controls.enablePan=true;controls.minDistance=.6;controls.maxDistance=24;
+ if(mode==="top"){camera.position.set(0,Math.max(H*2.8,5),.01);controls.target.set(0,H*.28,0)}
+ else if(mode==="side"){camera.position.set(L*.12,H*.72,W*2.8);controls.target.set(0,H*.48,0)}
+ else {camera.position.set(0,Math.max(.65,H*.48),W*.34);controls.target.set(0,Math.max(.65,H*.48),-W*.45);controls.minDistance=.35;controls.maxDistance=12}
+ camera.lookAt(controls.target);controls.update();
+}
+function toggleWalkMode(){
+ if(!threeReady)init3D();
+ walkMode=!walkMode;
+ if(walkMode){
+  const H=state.H/1000,W=state.W/1000;
+  camera.position.set(0,Math.min(1.55,H*.72),W*.34);
+  controls.target.set(0,Math.min(1.55,H*.72),-W*.25);
+  controls.enablePan=false;controls.minDistance=.08;controls.maxDistance=3.5;
+  $("walkBtn").textContent="退出漫游";
+ }else{controls.enablePan=true;controls.minDistance=.6;controls.maxDistance=24;$("walkBtn").textContent="进入漫游";focusView("interior")}
+ controls.update();
+}
+function toggleCutaway(){
+ cutawayEnabled=!cutawayEnabled;
+ $("cutawayBtn").textContent="剖切观察："+(cutawayEnabled?"开":"关");
+ $("cutawayBtn").classList.toggle("active-tool",cutawayEnabled);
+ $("cutawayBtn").setAttribute("aria-pressed",String(cutawayEnabled));
+ if(threeReady)rebuild3D();
+}
 function resize3D(){if(!renderer)return;const h=$("view3d");camera.aspect=h.clientWidth/h.clientHeight;camera.updateProjectionMatrix();renderer.setSize(h.clientWidth,h.clientHeight)}
 function pointerToNdc(e){
  const r=renderer.domElement.getBoundingClientRect();
@@ -599,6 +629,24 @@ function on3dUp(){
 }
 function showTab(which){const two=which==="2d";$("plan2d").style.display=two?"block":"none";$("view3d").style.display=two?"none":"block";$("tab2d").classList.toggle("active",two);$("tab3d").classList.toggle("active",!two);if(two){requestAnimationFrame(()=>draw2D())}else{if(!threeReady)init3D();requestAnimationFrame(resize3D)}}
 $("tab2d").onclick=()=>showTab("2d");$("tab3d").onclick=()=>showTab("3d");
+$("viewTopBtn").onclick=()=>focusView("top");
+$("viewFrontBtn").onclick=()=>focusView("side");
+$("viewInteriorBtn").onclick=()=>focusView("interior");
+$("walkBtn").onclick=toggleWalkMode;
+$("cutawayBtn").onclick=toggleCutaway;
+window.addEventListener("keydown",e=>{
+ if(!walkMode||!threeReady||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||""))return;
+ const k=e.key.toLowerCase();if(!["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k))return;
+ e.preventDefault();
+ const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();
+ const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
+ const step=.16,move=new THREE.Vector3();
+ if(k==="w"||k==="arrowup")move.add(forward.clone().multiplyScalar(step));
+ if(k==="s"||k==="arrowdown")move.add(forward.clone().multiplyScalar(-step));
+ if(k==="a"||k==="arrowleft")move.add(right.clone().multiplyScalar(-step));
+ if(k==="d"||k==="arrowright")move.add(right.clone().multiplyScalar(step));
+ camera.position.add(move);controls.target.add(move);
+});
 
 const canvas=$("plan2d"),ctx=canvas.getContext("2d");let scale=1,offsetX=0,offsetY=0,activePointer=null,lastX=0,lastY=0;
 function draw2D(){
