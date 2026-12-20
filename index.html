@@ -287,7 +287,7 @@ function rebuild3D(){
   let obj;
   if(it.customModel&&modelCache.has(it.customModel)){obj=modelCache.get(it.customModel).clone(true);obj.userData.itemId=it.id;obj.scale.set(wScale(obj,it),hScale(obj,it),dScale(obj,it));}
   else obj=createFurniture(it);
- obj.position.set((it.x+it.w/2-state.L/2)/1000,(it.h/2000+(it.z||0)/1000),(it.y+it.d/2-state.W/2)/1000);
+ obj.position.set((it.x+it.w/2-state.L/2)/1000,(0.08+(it.z||0)/1000),(it.y+it.d/2-state.W/2)/1000);
   obj.rotation.y=-it.rot*Math.PI/180;
   obj.userData.itemId=it.id;scene.add(obj);
   if(it.id===state.selected){const outline=new THREE.BoxHelper(obj,0x2b9a65);outline.userData.itemId=it.id;scene.add(outline)}
