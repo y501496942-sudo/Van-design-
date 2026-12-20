@@ -350,7 +350,7 @@ function createFurniture(it){
   for(let k=0;k<n;k++){
    const x=-w/2+w*(k+.5)/n;
    box(g,w/n-.018,h*.90,.028,x,h/2,front+.012,"#d8c5aa");
-   box(g,.012,h*.78,.012,x-w/(n*2)+.012,h/2,front+.03,trimMat||"#8b6b50");
+   box(g,.012,h*.78,.012,x-w/(n*2)+.012,h/2,front+.03,"#8b6b50");
    handle(x+w/(n*3),h*.5,front+.05,.055);
   }
   if(it.type==="overhead")box(g,w*1.04,.035,d*1.05,0,h*.03,0,dark);
