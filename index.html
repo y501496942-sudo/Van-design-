@@ -256,12 +256,23 @@ function createFurniture(it){
  const handle=(x,y,z,len=.10)=>box(g,.018,.018,len,x,y,z,metal);
  const drawer=(x,y,z,dw,dh)=>{box(g,dw,dh,.025,x,y,z,"#d9c7ad");handle(x,y,z+.022,Math.min(.12,dw*.35))};
  switch(it.type){
- case "bed":case "singlebed":{
-  const base=Math.min(.28,h*.35),mattress=Math.min(.20,h*.24);
+ case "bed":case "singlebed":case "storagebed":{
+  const base=Math.min(.34,h*.42),mattress=Math.min(.20,h*.30);
   box(g,w*.98,base,d*.98,0,base/2,0,"#79583f");
+  if(it.type==="storagebed"){
+   // Separate front drawer faces make the under-bed storage visible and usable as a layout object.
+   for(let k=0;k<3;k++){
+    const dw=w*.29,x=(k-1)*w*.32;
+    box(g,dw,base*.72,.035,x,base*.52,d*.505,"#d9c7ad");
+    box(g,dw*.24,.018,.018,x,base*.52,d*.53,metal);
+   }
+   box(g,w*.94,.025,d*.94,0,base*.86,0,"#5c4635");
+  }else{
+   for(const side of [-1,1])box(g,w*.43,base*.72,.035,side*w*.26,base*.50,d*.505,"#8d6b4e");
+  }
   box(g,w*.94,mattress,d*.91,0,base+mattress/2,0,"#f0ede6");
   box(g,w*.94,.025,d*.91,0,base+mattress+.012,0,"#d8d3ca");
-  for(const x of [-1,1])box(g,w*.36,.095,d*.18,x*w*.245,base+mattress+.07,-d*.31,"#fffdf8");
+  for(const x of [-1,1])box(g,w*.32,.095,d*.18,x*w*.245,base+mattress+.07,-d*.31,"#fffdf8");
   box(g,w*.94,.13,d*.24,0,base+mattress+.055,d*.34,"#b8a18b");
   box(g,w*1.01,Math.min(.22,h*.28),.07,0,base/2,-d*.48,wood);
   for(const x of [-1,1])box(g,.035,.07,.035,x*w*.43,.04,d*.42,dark);
@@ -345,11 +356,29 @@ function createFurniture(it){
   break;
  }
  case "toilet":{
-  box(g,w*.74,.20,d*.72,0,.12,0,white);
-  const bowl=new THREE.Mesh(new THREE.CylinderGeometry(w*.28,w*.34,.24,32),material("#f4f3ed"));bowl.position.set(0,.30,d*.02);g.add(bowl);
-  const seat=new THREE.Mesh(new THREE.TorusGeometry(Math.min(w,d)*.27,.025,10,32),material("#fffefa"));seat.rotation.x=Math.PI/2;seat.position.set(0,.43,d*.02);g.add(seat);
-  box(g,w*.68,h*.38,d*.22,0,h*.72,-d*.30,white);
-  box(g,w*.62,.025,d*.20,0,h*.92,-d*.30,"#d9ded9");
+  const tankD=d*.28,baseY=Math.min(.16,h*.34),bowlY=Math.min(.30,h*.68);
+  box(g,w*.72,baseY,d*.72,0,baseY/2,d*.10,white);
+  const bowl=new THREE.Mesh(new THREE.CylinderGeometry(w*.28,w*.34,bowlY,32),material("#f4f3ed"));bowl.position.set(0,baseY+bowlY/2,d*.08);g.add(bowl);
+  const seat=new THREE.Mesh(new THREE.TorusGeometry(Math.min(w,d)*.27,.025,10,40),material("#fffefa"));seat.rotation.x=Math.PI/2;seat.position.set(0,baseY+bowlY+.025,d*.08);g.add(seat);
+  box(g,w*.68,h*.38,tankD,0,h*.78,-d*.34,white);
+  box(g,w*.55,.022,tankD*.78,0,h*.97,-d*.34,"#d9ded9");
+  cyl(g,.025,.025,.018,0,h*.97,-d*.34,"#a9b2ad",20);
+  break;
+ }
+ case "washbasin":{
+  const pedestal=h*.62;
+  box(g,w*.88,pedestal,d*.82,0,pedestal/2,0,"#eeeae2");
+  box(g,w,.075,d,0,pedestal+.037,0,"#e8e9e4");
+  const basin=new THREE.Mesh(new THREE.CylinderGeometry(Math.min(w,d)*.34,Math.min(w,d)*.27,.13,40),material("#d9dfdb"));basin.position.set(0,pedestal+.09,0);g.add(basin);
+  cyl(g,.014,.014,.18,w*.22,pedestal+.19,-d*.25,metal,16);
+  box(g,.018,.10,.018,w*.22,pedestal+.22,-d*.25,metal);
+  break;
+ }
+ case "bathroomWall":{
+  box(g,w,h,d,0,h/2,0,"#e8e8e1");
+  box(g,w*.92,h*.94,.018,0,h*.50,front+.012,"#b9c9c4");
+  for(let k=0;k<4;k++)box(g,.012,h*.90,.022,-w*.36+k*w*.24,h*.5,front+.03,"#e2e6e1");
+  box(g,.035,h*.18,.04,w*.40,h*.50,front+.05,metal);
   break;
  }
  case "shower":{
@@ -374,26 +403,56 @@ function createFurniture(it){
   break;
  }
  case "microwave":case "oven":{
-  box(g,w,h,d,0,h/2,0,"#333a3a");
-  box(g,w*.82,h*.68,.025,0,h*.52,front+.014,"#222a2b");
-  box(g,w*.74,h*.55,.018,0,h*.52,front+.03,"#71817f");
-  for(let x of [-1,1])cyl(g,.018,.018,.02,x*w*.42,h*.78,front+.03,metal,12);
-  box(g,w*.72,.025,.02,0,h*.22,front+.03,metal);
+  const oven=it.type==="oven";
+  box(g,w,h,d,0,h/2,0,oven?"#343a38":"#d9ddda");
+  box(g,w*.94,h*.91,.035,0,h*.50,front+.012,oven?"#242a28":"#aeb9b6");
+  box(g,w*.78,h*(oven?.48:.58),.018,0,h*(oven?.43:.48),front+.035,oven?"#687875":"#263331");
+  if(oven){
+   box(g,w*.78,.035,.035,0,h*.79,front+.05,metal);
+   for(let k=0;k<3;k++)box(g,w*.68,.012,.012,0,h*(.30+k*.08),front+.05,"#9aa7a2");
+   for(let x of [-1,1])cyl(g,.025,.025,.025,x*w*.38,h*.88,front+.05,metal,16);
+  }else{
+   box(g,w*.30,.025,.02,0,h*.18,front+.04,metal);
+   for(let k=0;k<3;k++)cyl(g,.018,.018,.025,w*(.28+k*.09),h*.82,front+.05,metal,16);
+   box(g,w*.18,.018,.018,-w*.31,h*.82,front+.05,"#89938f");
+  }
   break;
  }
- case "dishwasher":case "washer":case "dryer":{
+ case "dishwasher":{
   box(g,w,h,d,0,h/2,0,"#d8ddda");
-  box(g,w*.78,h*.56,.025,0,h*.47,front+.014,"#aeb9b6");
-  const door=new THREE.Mesh(new THREE.TorusGeometry(Math.min(w,h)*.22,.025,10,32),material("#65716e"));door.position.set(0,h*.43,front+.04);g.add(door);
-  const glass=new THREE.Mesh(new THREE.CircleGeometry(Math.min(w,h)*.20,32),material("#52666a",.22,.25));glass.position.set(0,h*.43,front+.035);g.add(glass);
-  box(g,w*.78,.035,.03,0,h*.84,front+.025,"#c3cbc7");
-  for(let k=0;k<3;k++)cyl(g,.012,.012,.018,w*(.24+k*.12),h*.84,front+.05,metal,12);
+  box(g,w*.94,h*.90,.035,0,h*.50,front+.012,"#c6ceca");
+  box(g,w*.88,.10,.035,0,h*.88,front+.035,"#68736f");
+  for(let k=0;k<3;k++)cyl(g,.012,.012,.022,w*(.25+k*.12),h*.88,front+.06,metal,12);
+  box(g,w*.78,h*.58,.018,0,h*.46,front+.04,"#aeb9b6");
+  box(g,w*.72,.018,.018,0,h*.75,front+.055,"#e5e8e3");
   break;
  }
- case "aircon":case "hood":{
-  box(g,w,h,d,0,h/2,0,"#e6e7e1");
-  box(g,w*.82,h*.22,.025,0,h*.35,front+.014,"#aeb8b3");
-  for(let k=0;k<7;k++)box(g,w*.70,.012,.018,0,h*.30+k*.025,front+.03,"#87928d");
+ case "washer":case "dryer":{
+  box(g,w,h,d,0,h/2,0,it.type==="washer"?"#d9ddda":"#e5e4df");
+  box(g,w*.90,h*.94,.035,0,h*.50,front+.012,"#c8cfcb");
+  const rad=Math.min(w,h)*.25;
+  const door=new THREE.Mesh(new THREE.TorusGeometry(rad,.025,12,40),material("#596763"));door.position.set(0,h*.43,front+.04);g.add(door);
+  const glass=new THREE.Mesh(new THREE.CircleGeometry(rad*.84,40),material("#52666a",.20,.28));glass.position.set(0,h*.43,front+.035);g.add(glass);
+  box(g,w*.78,.045,.03,0,h*.86,front+.025,"#68736f");
+  for(let k=0;k<3;k++)cyl(g,.014,.014,.025,w*(.22+k*.15),h*.86,front+.05,metal,16);
+  if(it.type==="dryer")box(g,w*.34,.025,.02,0,h*.18,front+.04,"#8d9994");
+  break;
+ }
+ case "aircon":{
+  box(g,w,h*.82,d,0,h*.52,0,"#e6e7e1");
+  box(g,w*.90,.045,d*.92,0,h*.10,0,"#c4cbc6");
+  box(g,w*.84,h*.22,.025,0,h*.43,front+.014,"#aeb8b3");
+  for(let k=0;k<9;k++)box(g,w*.72,.012,.018,0,h*(.34+k*.018),front+.03,"#87928d");
+  box(g,w*.16,.025,.025,w*.32,h*.73,front+.03,metal);
+  break;
+ }
+ case "hood":{
+  // Under-cabinet range hood: shallow canopy, filter grille and control strip.
+  box(g,w*.96,h*.30,d*.72,0,h*.72,-d*.10,"#d9ddda");
+  box(g,w*.90,.035,d*.96,0,h*.52,0,"#b7bfba");
+  box(g,w*.78,h*.10,d*.48,0,h*.39,d*.06,"#7d8984");
+  for(let k=0;k<8;k++)box(g,w*.72,.008,.018,0,h*.34,d*(k/16-.20),"#697570");
+  box(g,w*.24,.025,.018,0,h*.57,front*.60,metal);
   break;
  }
  case "seat":{
