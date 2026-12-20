@@ -408,7 +408,7 @@ function init3D(){
  threeReady=true;rebuild3D();animate();
  window.addEventListener("resize",resize3D);
  renderer.domElement.addEventListener("pointerdown",on3dDown);
- renderer.domElement.addEventListener("pointerup",()=>{dragging=false;dragItem=null});
+ renderer.domElement.addEventListener("pointerup",on3dUp);\n renderer.domElement.addEventListener("pointercancel",on3dUp);
  renderer.domElement.addEventListener("pointermove",on3dMove);
 }
 function clearFurniture3D(){if(!scene)return;for(const o of [...scene.children])if(o.userData?.itemId||o.userData?.vanPart){scene.remove(o);disposeObject(o)}}
@@ -458,8 +458,47 @@ function hScale(o,it){const s=getSize(o);return (it.h/1000)/(s.y||1)}
 function dScale(o,it){const s=getSize(o);return (it.d/1000)/(s.z||1)}
 function animate(){if(!threeReady)return;requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
 function resize3D(){if(!renderer)return;const h=$("view3d");camera.aspect=h.clientWidth/h.clientHeight;camera.updateProjectionMatrix();renderer.setSize(h.clientWidth,h.clientHeight)}
-function on3dDown(e){const r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(scene.children,true);let obj=hits.find(h=>{let p=h.object;while(p){if(p.userData?.itemId)return true;p=p.parent}return false});if(obj){let p=obj.object;while(p&&!p.userData?.itemId)p=p.parent;if(p){state.selected=p.userData.itemId;renderAll()}}}
-function on3dMove(e){if(!dragging||!dragItem)return}
+function pointerToNdc(e){
+ const r=renderer.domElement.getBoundingClientRect();
+ mouse.x=((e.clientX-r.left)/r.width)*2-1;
+ mouse.y=-((e.clientY-r.top)/r.height)*2+1;
+ raycaster.setFromCamera(mouse,camera);
+}
+const dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.08);
+const dragPoint=new THREE.Vector3();
+function on3dDown(e){
+ pointerToNdc(e);
+ const hits=raycaster.intersectObjects(scene.children,true);
+ let hit=null,root=null;
+ for(const h of hits){let p=h.object;while(p&&!p.userData?.itemId)p=p.parent;if(p){hit=h;root=p;break}}
+ if(!root)return;
+ const it=state.items.find(x=>x.id===root.userData.itemId);if(!it)return;
+ state.selected=it.id;dragItem=it;dragging=true;
+ dragPlane.constant=-(.08+(it.z||0)/1000);
+ if(raycaster.ray.intersectPlane(dragPlane,dragPoint)){
+  dragOffset.set(root.position.x-dragPoint.x,0,root.position.z-dragPoint.z);
+ }
+ controls.enabled=false;
+ renderer.domElement.setPointerCapture?.(e.pointerId);
+ renderList();updateProperties(true);draw2D();
+}
+function on3dMove(e){
+ if(!dragging||!dragItem)return;
+ pointerToNdc(e);
+ if(!raycaster.ray.intersectPlane(dragPlane,dragPoint))return;
+ const wx=dragPoint.x+dragOffset.x,wz=dragPoint.z+dragOffset.z;
+ dragItem.x=Math.round(clamp((wx+state.L/2000)*1000-dragItem.w/2,0,state.L-dragItem.w));
+ dragItem.y=Math.round(clamp((wz+state.W/2000)*1000-dragItem.d/2,0,state.W-dragItem.d));
+ if(scene){
+  const obj=scene.children.find(o=>o.userData?.itemId===dragItem.id);
+  if(obj)obj.position.set((dragItem.x+dragItem.w/2-state.L/2)/1000,.08+(dragItem.z||0)/1000,(dragItem.y+dragItem.d/2-state.W/2)/1000);
+ }
+ draw2D();renderList();updateProperties(true);
+}
+function on3dUp(){
+ if(!dragging)return;
+ dragging=false;dragItem=null;controls.enabled=true;renderAll();
+}
 function showTab(which){const two=which==="2d";$("plan2d").style.display=two?"block":"none";$("view3d").style.display=two?"none":"block";$("tab2d").classList.toggle("active",two);$("tab3d").classList.toggle("active",!two);if(two){requestAnimationFrame(()=>draw2D())}else{if(!threeReady)init3D();requestAnimationFrame(resize3D)}}
 $("tab2d").onclick=()=>showTab("2d");$("tab3d").onclick=()=>showTab("3d");
 
