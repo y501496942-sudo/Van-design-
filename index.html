@@ -107,13 +107,89 @@ footer{padding-top:8px}
  .studio-heading h2{font-size:19px}
 }
 
-.catalog-source-links{margin:14px 0;padding:13px;border:1px solid #d9e0d9;border-radius:12px;background:#f7f8f5;font-size:13px}.catalog-source-links b{display:block;margin-bottom:8px}.source-link-list{display:flex;flex-wrap:wrap;gap:8px}.source-link-list a{display:inline-block;padding:7px 10px;border-radius:8px;background:#fff;border:1px solid #dce2dc;color:#315d48;text-decoration:none;font-size:12px}.product-card>small:first-of-type{font-weight:700;color:#416c55}</style>
+.catalog-source-links{margin:14px 0;padding:13px;border:1px solid #d9e0d9;border-radius:12px;background:#f7f8f5;font-size:13px}.catalog-source-links b{display:block;margin-bottom:8px}.source-link-list{display:flex;flex-wrap:wrap;gap:8px}.source-link-list a{display:inline-block;padding:7px 10px;border-radius:8px;background:#fff;border:1px solid #dce2dc;color:#315d48;text-decoration:none;font-size:12px}.product-card>small:first-of-type{font-weight:700;color:#416c55}
+/* Professional CAD-style workspace */
+:root{--studio-bg:#e8eaed;--studio-surface:#fff;--studio-ink:#202832;--studio-muted:#74808c;--studio-line:#d9dfe5;--studio-accent:#326b58;--studio-accent-soft:#e8f1ed}
+body{background:var(--studio-bg);color:var(--studio-ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{height:62px;padding:0 22px;background:#202a33;border-bottom:1px solid #394650;box-shadow:0 2px 8px #17212b18}
+.brand{font-size:18px;letter-spacing:.1px}.brand small{font-size:10px;letter-spacing:1.4px;color:#aebbc4}
+header .status{padding:7px 11px;border:1px solid #46545e;border-radius:5px;background:#293640;color:#c9d5d9}
+main{max-width:1900px;grid-template-columns:285px minmax(420px,1fr) 300px;gap:12px;padding:14px 16px;align-items:stretch}
+.panel{position:relative;background:#f8f9fa;border:1px solid #d6dde3;border-radius:8px;padding:15px;box-shadow:0 2px 7px #23313c0b}
+.panel>h2{font-size:11px;letter-spacing:1.15px;text-transform:uppercase;color:#63717d;padding:0 0 10px;border-bottom:1px solid #e0e5e9;margin:0 0 12px}
+.panel>h2:not(:first-child){margin-top:20px}
+.panel h3{font-size:11px;letter-spacing:.45px;color:#52616d;margin:17px 0 8px}
+.workspace{gap:10px}
+.studio-heading{background:transparent;padding:3px 3px 7px}
+.studio-kicker{font-size:9px;letter-spacing:1.7px;color:#71818d}
+.studio-heading h2{font-size:20px;font-weight:650;letter-spacing:-.35px;color:#202a33;margin:4px 0}
+.studio-heading p{font-size:11px;color:#7a8791}
+.studio-live{border-radius:5px;border:1px solid #cbded4;background:#edf5f0;color:#326b58;font-weight:650}
+.tabs{background:#dce2e6;border:1px solid #cfd7dd;border-radius:7px;padding:3px;gap:3px}
+.tabs button{border-radius:5px;padding:9px 12px;font-size:11px}
+.tabs button.active{background:#fff;color:#285b49;box-shadow:0 1px 3px #1c2a3518}
+.studio-tools{background:#f8fafb;border:1px solid #d5dde3;border-radius:7px;padding:6px;gap:5px}
+.studio-tools button{border-radius:5px;min-height:33px;padding:7px 9px;font-size:10px;font-weight:600}
+.studio-tools .active-tool,.view-tools button.active-tool{background:#e5f0eb;color:#245b45;border:1px solid #b8d2c4}
+.view{border:1px solid #bac5cc;border-radius:7px;min-height:580px;background:#dce2e5;box-shadow:0 4px 16px #1e2a3412}
+#view3d{height:min(70vh,780px);min-height:560px;background:linear-gradient(145deg,#e4e9e9,#cbd5d5)}
+#plan2d{height:min(70vh,780px);min-height:560px;background:#f7f9fa}
+.view-caption{left:12px;right:12px;bottom:10px;font-size:9px;letter-spacing:.2px}
+button{border-radius:5px;background:#326b58;font-weight:600}
+button.secondary{background:#e9eef1;color:#34434e;border:1px solid #d5dde2}
+button.danger{background:#f6e9e8;color:#9a423b;border:1px solid #ecd2d0}
+input[type=number],input[type=text],select{border-radius:5px;border-color:#d4dce2;background:#fff;padding:9px;font-size:12px}
+label{font-size:10px;font-weight:600;color:#71808b}
+.library-card,.product-card,.furniture-row,.project-hub,.furniture-store{border-radius:6px;border-color:#dce2e6;box-shadow:none}
+.library-card{background:#fff}
+.library-actions button{border-radius:4px}
+.furniture-store{background:#f1f4f5}
+.store-summary{min-height:38px}
+.store-summary b{font-size:12px}
+.store-layout{grid-template-columns:90px minmax(0,1fr)}
+.category{border-radius:4px}
+.product-card{border-radius:5px;padding:7px}
+.product-card .product-icon{border-radius:4px}
+.project-hub{background:#fff;padding:10px}
+.furniture-list{max-height:320px}
+.furniture-row{border-radius:5px;background:#fff}
+.note{border-radius:5px;background:#eef2f3}
+footer{max-width:1900px;padding:0 18px 14px;font-size:10px}
+@media(min-width:951px){.panel{max-height:calc(100vh - 92px);overflow:auto;position:sticky;top:12px;scrollbar-width:thin}.workspace{min-width:0}.view{min-height:560px}}
+@media(max-width:950px){
+ body{background:#e8eaed}
+ header{height:56px;padding:0 13px}
+ main{grid-template-columns:1fr;padding:8px;gap:9px}
+ .workspace{order:0}.panel{order:1;max-height:none;position:static;overflow:visible}
+ .studio-heading h2{font-size:18px}
+ .view{min-height:390px}
+ #view3d,#plan2d{height:52vh;min-height:360px;max-height:520px}
+ .studio-tools{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ .studio-tools button{white-space:nowrap;flex:0 0 auto}
+ .view-tools{overflow-x:auto}
+ .store-layout{grid-template-columns:1fr}
+ .category-nav{flex-direction:row;overflow-x:auto}
+ .category{flex:0 0 auto}
+}
+@media(max-width:430px){
+ header{height:52px}
+ .brand{font-size:16px}.brand small{font-size:8px}
+ .studio-heading{align-items:flex-start}
+ .studio-live{font-size:9px;padding:6px 8px}
+ .tabs button{font-size:10px;padding:8px 5px}
+ .view{border-radius:5px}
+ #view3d,#plan2d{height:48vh;min-height:330px}
+ .panel{padding:12px}
+ .library{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+</style>
 </head>
 <body>
 <header><div class="brand">VanDesign <small>房车空间设计工作台 · 2D / 3D</small></div><div class="status" id="saveStatus">本机自动保存</div></header>
 <main>
 <aside class="panel">
-  <h2>① 选择车型</h2>
+  <h2>场景设置 / 车型</h2>
   <p class="hint">选择车型后默认进入车厢内部设计视角；外部车身可按需显示作参考。</p>
   <div class="library" id="vehicleCatalog">
     <div class="library-card"><b>🚐 厢式露营车</b>现代高顶露营车<div class="library-actions"><button class="secondary" data-vehicle="modern">选择车型</button><a href="https://mint.gg/free-3d-models/modern-camper-van" target="_blank" rel="noopener">模型详情</a></div></div>
@@ -124,7 +200,7 @@ footer{padding-top:8px}
   </div>
   <div class="btnrow" style="margin:8px 0"><button class="secondary" id="toggleVehicleShell">显示外部车身</button><button class="secondary" id="clearVehicle">移除车型</button></div>
   <div id="vehicleStatus" class="note">尚未选择车型。选择后载入真实 3D 外观模型。</div>
-  <h2 style="margin-top:16px">② 车厢参数</h2>
+  <h2 style="margin-top:16px">空间参数 / 单位 mm</h2>
   <div class="grid2">
     <div><label>车厢长度 mm</label><input id="vanL" type="number" min="1000" max="20000" value="6000"></div>
     <div><label>车厢宽度 mm</label><input id="vanW" type="number" min="1200" max="4000" value="2200"></div>
@@ -160,7 +236,7 @@ footer{padding-top:8px}
 </aside>
 
 <section class="workspace">
-  <div class="studio-heading"><div><span class="studio-kicker">YOUR VAN · YOUR HOME</span><h2>我的房车空间</h2><p>先感受空间，再精确安排每一件家具。</p></div><span class="studio-live">● 实时设计</span></div>
+  <div class="studio-heading"><div><span class="studio-kicker">VANDESIGN · DESIGN ENVIRONMENT</span><h2>空间设计视口</h2><p>实时场景 · 尺寸驱动 · 2D / 3D 联动</p></div><span class="studio-live">● 实时设计</span></div>
   <div class="tabs"><button id="tab2d">2D 精确布局</button><button class="active" id="tab3d">3D 沉浸空间</button></div>
   <div class="studio-tools" aria-label="设计操作工具"><button class="secondary" id="undoBtn" disabled>↶ 撤销</button><button class="secondary" id="redoBtn" disabled>↷ 重做</button><span class="tool-divider"></span><button class="secondary" id="rotateLeftBtn" disabled>↶ 左转 15°</button><button class="secondary" id="rotateRightBtn" disabled>↷ 右转 15°</button><button class="secondary active-tool" id="snapBtn" aria-pressed="true">网格吸附：开</button></div>
   <div class="studio-tools view-tools" aria-label="3D视角"><button class="secondary" id="viewTopBtn">俯视</button><button class="secondary" id="viewFrontBtn">侧视</button><button class="secondary" id="viewInteriorBtn">室内视角</button><button class="secondary" id="walkBtn">进入漫游</button><button class="secondary" id="cutawayBtn" aria-pressed="false">剖切观察：关</button></div>
@@ -186,13 +262,13 @@ footer{padding-top:8px}
 </section>
 
 <aside class="panel">
-  <h2>家具属性</h2>
+  <h2>属性检查器 / Inspector</h2>
   <div id="propertyPanel"><div class="empty">请先添加或选择一件家具</div></div>
-  <h3>当前家具清单</h3>
+  <h3>场景对象 / Objects</h3>
   <div class="btnrow" style="margin:8px 0"><button class="secondary" id="selectAllBtn">全选家具</button><button class="secondary" id="clearSelectBtn">取消勾选</button><button class="danger" id="batchDeleteBtn">批量删除（0）</button></div>
   <div class="furniture-list" id="furnitureList"><div class="empty">还没有家具</div></div>
   <div class="btnrow" style="margin-top:10px"><button class="secondary" id="duplicateBtn">复制家具</button><button class="danger" id="deleteBtn">删除当前家具</button></div>
-  <h3>工程检查</h3><div class="btnrow" style="margin:8px 0"><button class="secondary" id="runEngineeringBtn">重新检查</button><button class="secondary" id="exportCheckBtn">导出检查报告</button></div><div id="checkResult" class="note">添加家具后运行工程检查。</div>
+  <h3>空间校核 / Validation</h3><div class="btnrow" style="margin:8px 0"><button class="secondary" id="runEngineeringBtn">重新检查</button><button class="secondary" id="exportCheckBtn">导出检查报告</button></div><div id="checkResult" class="note">添加家具后运行工程检查。</div>
 </aside>
 </main>
 <footer>VanDesign 原型版。尺寸与碰撞结果仅供布局参考，不构成车辆结构、轴荷、电气、燃气或道路安全认证。</footer>
