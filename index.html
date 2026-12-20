@@ -567,23 +567,39 @@ function createFurniture(it){
  }
  return g;
 }
+function show3DError(err){
+ console.error("VanDesign 3D:",err);
+ const host=$("view3d");if(!host)return;
+ let panel=host.querySelector(".three-error");
+ if(!panel){panel=document.createElement("div");panel.className="three-error";panel.style.cssText="position:absolute;inset:12px;z-index:5;display:flex;align-items:center;justify-content:center;padding:18px;background:#fff7ed;border:1px solid #d97706;color:#7c2d12;font:13px/1.6 sans-serif;text-align:center;white-space:pre-wrap";host.appendChild(panel)}
+ panel.textContent="3D 视口启动失败，2D 布局数据仍已保留。\n原因："+(err?.message||String(err))+"\n请尝试刷新页面；如果持续出现，请把这段提示截图发给我。";
+}
 function init3D(){
- const host=$("view3d");scene=new THREE.Scene();scene.background=new THREE.Color("#e7eee9");
- camera=new THREE.PerspectiveCamera(45,host.clientWidth/host.clientHeight,.1,100);
- camera.position.set(5.8,4.2,6.8);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
- controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.05,0);controls.enableDamping=true;
- scene.add(new THREE.HemisphereLight(0xffffff,0x829080,2));
- const light=new THREE.DirectionalLight(0xfff1dc,2.35);light.position.set(4,8,5);light.castShadow=true;light.shadow.mapSize.set(2048,2048);scene.add(light);
- const fill=new THREE.DirectionalLight(0xdce8ff,.7);fill.position.set(-5,4,-3);scene.add(fill);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),material("#d5d1c7"));floor.rotation.x=-Math.PI/2;floor.position.y=-.055;floor.receiveShadow=true;scene.add(floor);
- raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
- threeReady=true;rebuild3D();animate();
- window.addEventListener("resize",resize3D);
- renderer.domElement.addEventListener("pointerdown",on3dDown);
- renderer.domElement.addEventListener("pointerup",on3dUp);
- renderer.domElement.addEventListener("pointercancel",on3dUp);
- renderer.domElement.addEventListener("pointermove",on3dMove);
+ if(threeReady&&renderer)return;
+ const host=$("view3d");
+ try{
+  if(!host)throw new Error("找不到 3D 视口容器");
+  const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);
+  scene=new THREE.Scene();scene.background=new THREE.Color("#e7eee9");
+  camera=new THREE.PerspectiveCamera(45,width/height,.1,100);
+  camera.position.set(5.8,4.2,6.8);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(width,height);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.querySelector(".three-error")?.remove();host.appendChild(renderer.domElement);
+  controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.05,0);controls.enableDamping=true;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x829080,2));
+  const light=new THREE.DirectionalLight(0xfff1dc,2.35);light.position.set(4,8,5);light.castShadow=true;light.shadow.mapSize.set(1024,1024);scene.add(light);
+  const fill=new THREE.DirectionalLight(0xdce8ff,.7);fill.position.set(-5,4,-3);scene.add(fill);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,30),material("#d5d1c7"));ground.rotation.x=-Math.PI/2;ground.position.y=-.055;ground.receiveShadow=true;scene.add(ground);
+  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
+  threeReady=true;
+  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();threeReady=false;show3DError(new Error("手机浏览器的 WebGL 图形上下文丢失，请刷新页面后重试"))});
+  rebuild3D();animate();
+  window.addEventListener("resize",resize3D);
+  renderer.domElement.addEventListener("pointerdown",on3dDown);
+  renderer.domElement.addEventListener("pointerup",on3dUp);
+  renderer.domElement.addEventListener("pointercancel",on3dUp);
+  renderer.domElement.addEventListener("pointermove",on3dMove);
+ }catch(err){threeReady=false;show3DError(err)}
 }
 function clearFurniture3D(){if(!scene)return;for(const o of [...scene.children])if(o.userData?.itemId||o.userData?.vanPart){scene.remove(o);disposeObject(o)}}
 function disposeObject(o){o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose()}})}
@@ -668,7 +684,7 @@ function toggleCutaway(){
  $("cutawayBtn").setAttribute("aria-pressed",String(cutawayEnabled));
  if(threeReady)rebuild3D();
 }
-function resize3D(){if(!renderer)return;const h=$("view3d");camera.aspect=h.clientWidth/h.clientHeight;camera.updateProjectionMatrix();renderer.setSize(h.clientWidth,h.clientHeight)}
+function resize3D(){if(!renderer||!camera||!threeReady)return;const h=$("view3d"),w=Math.max(1,h.clientWidth),height=Math.max(1,h.clientHeight);camera.aspect=w/height;camera.updateProjectionMatrix();renderer.setSize(w,height)}
 function pointerToNdc(e){
  const r=renderer.domElement.getBoundingClientRect();
  mouse.x=((e.clientX-r.left)/r.width)*2-1;
@@ -711,7 +727,7 @@ function on3dUp(){
  if(!dragging)return;
  dragging=false;dragItem=null;controls.enabled=true;renderAll();
 }
-function showTab(which){const two=which==="2d";$("plan2d").style.display=two?"block":"none";$("view3d").style.display=two?"none":"block";$("tab2d").classList.toggle("active",two);$("tab3d").classList.toggle("active",!two);if(two){requestAnimationFrame(()=>draw2D())}else{if(!threeReady)init3D();requestAnimationFrame(resize3D)}}
+function showTab(which){const two=which==="2d";$("plan2d").style.display=two?"block":"none";$("view3d").style.display=two?"none":"block";$("tab2d").classList.toggle("active",two);$("tab3d").classList.toggle("active",!two);if(two){requestAnimationFrame(()=>draw2D())}else{if(!threeReady)init3D();requestAnimationFrame(()=>{resize3D();if(threeReady)rebuild3D()})}}
 $("tab2d").onclick=()=>showTab("2d");$("tab3d").onclick=()=>showTab("3d");
 $("runEngineeringBtn").onclick=checkSpace;
 $("exportCheckBtn").onclick=exportEngineeringReport;
