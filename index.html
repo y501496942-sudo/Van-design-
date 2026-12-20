@@ -1043,24 +1043,35 @@ async function loadVehicleExteriorGLB(id){
   root.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   if(!size.x||!size.y||!size.z)throw new Error("模型尺寸无效");
-  // Normalize the published real-world dimensions to this editor's millimetre-based cabin coordinate system.
-  const sx=(cfg.L/1000)/size.x,sy=(cfg.H/1000)/size.y,sz=(cfg.W/1000)/size.z;
-  const scale=Math.min(sx,sy,sz);
-  root.scale.setScalar(scale);
-  root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  // Match the GLB to its own published EXTERIOR dimensions, not the smaller usable INTERIOR dimensions.
+  // The editor's state.L/W/H remain the estimated usable cabin dimensions in millimetres.
+  const targetLength=cfg.modelLength,targetWidth=cfg.modelWidth,targetHeight=cfg.modelHeight;
+  const sx=targetLength/size.x,sy=targetHeight/size.y,sz=targetWidth/size.z;
+  root.scale.set(sx,sy,sz);
+  // Center length/width and put the model's lowest point on the ground.
+  root.position.set(-center.x*sx,-bounds.min.y*sy,-center.z*sz);
+  root.updateMatrixWorld(true);
+  const fittedBounds=new THREE.Box3().setFromObject(root);
+  const fittedSize=fittedBounds.getSize(new THREE.Vector3());
+  const dimensionError=Math.max(
+   Math.abs(fittedSize.x-targetLength),
+   Math.abs(fittedSize.y-targetHeight),
+   Math.abs(fittedSize.z-targetWidth)
+  );
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   root.userData.isRealVehicleModel=true;
   vehicleSceneRoot=root;scene.add(root);
   // Exterior models surround the cabin. Hide the simplified interior shell and move the camera outside,
   // otherwise the interior camera is trapped behind the opaque vehicle body.
   scene.traverse(o=>{if(o.userData?.vanPart)o.visible=false});
-  const viewL=cfg.L/1000,viewW=cfg.W/1000,viewH=cfg.H/1000;
+  const viewL=cfg.modelLength,viewW=cfg.modelWidth,viewH=cfg.modelHeight;
   controls.enabled=true;controls.enablePan=true;controls.enableZoom=true;
   controls.minDistance=Math.max(1,viewL*.55);controls.maxDistance=Math.max(18,viewL*4);
   controls.target.set(0,viewH*.48,0);
   camera.position.set(viewL*1.05,viewH*.85,viewW*2.15);
   camera.lookAt(controls.target);controls.update();
-  $("vehicleStatus").textContent=cfg.name+"：真实GLB外观已加载（CC0）。当前为车外视角；切换回内舱设计时可继续编辑家具。外形尺寸来自模型资料，内部可用尺寸是设计估算值，请按实车复测。模型不是厂家认证CAD。";
+  const mm=n=>Math.round(n*1000);
+  $("vehicleStatus").textContent=cfg.name+"：外部模型尺寸 "+mm(cfg.modelLength)+" × "+mm(cfg.modelWidth)+" × "+mm(cfg.modelHeight)+" mm；内舱设计尺寸 "+state.L+" × "+state.W+" × "+state.H+" mm（估算可用空间）。外观按长、宽、高分别匹配，不再压成统一比例。"+(dimensionError>0.01?"模型尺寸校验存在偏差，请检查模型轴向。":"外观包围盒尺寸校验通过。")+" 内舱尺寸仍需按实车复测，模型不是厂家认证CAD。";
   $("toggleVehicleShell").disabled=false;
   $("toggleVehicleShell").textContent="隐藏真实车身";
  }catch(err){
