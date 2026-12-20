@@ -46,6 +46,7 @@ button:active{transform:scale(.98)}.btnrow{display:flex;gap:7px;flex-wrap:wrap}.
 .badge{font-size:10px;background:var(--green2);color:var(--green);padding:3px 6px;border-radius:99px}
 .empty{color:var(--muted);font-size:12px;padding:12px;text-align:center}
 .note{background:#f6f8f6;border-radius:9px;padding:9px;font-size:11px;color:#526158;line-height:1.5}
+.library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.library-card{border:1px solid var(--line);border-radius:10px;padding:9px;background:#fbfcfb;font-size:11px;line-height:1.45}.library-card b{display:block;font-size:12px;margin-bottom:4px}.library-card a{color:var(--green);font-weight:700;text-decoration:none}.library-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.library-actions button{font-size:11px;padding:7px}.library-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.library-tag{font-size:9px;color:var(--green);background:var(--green2);border-radius:20px;padding:3px 6px}
 footer{max-width:1400px;margin:0 auto;padding:0 14px 18px;color:var(--muted);font-size:10px}
 #fileInput{display:none}
 @media(max-width:950px){main{grid-template-columns:1fr}.panel{order:2}.workspace{order:1}.view,#view3d{min-height:380px}#plan2d{height:420px}#view3d{height:420px}.catalog{grid-template-columns:repeat(3,1fr)}}
@@ -84,6 +85,22 @@ footer{max-width:1400px;margin:0 auto;padding:0 14px 18px;color:var(--muted);fon
   <input id="fileInput" type="file" accept=".glb,.gltf,.bin,.png,.jpg,.jpeg">
   <p class="hint">支持从设备选择 .glb 或 .gltf 文件。若是 .gltf，请同时提供它引用的纹理和 .bin 文件；手机上更推荐单文件 .glb。</p>
   <div class="note">模型授权提醒：请使用允许个人或商业设计用途的模型。导入模型只保存在当前浏览器设计中；刷新后若未保存设计文件，可能需要重新导入。</div>
+  <h3>房车专用模型资源库</h3>
+  <p class="hint">这里提供真实模型资源入口。下载 GLB 后，点上方“导入 GLB / GLTF 模型”即可放入当前设计。外部资源并非自动下载到软件内。</p>
+  <div class="library">
+    <div class="library-card"><b>🚐 房车专用家具套件</b>床铺、厨房、冰箱、卡座等房车内装模型。<div class="library-actions"><a href="https://capturedworlds.com/packs/rv-camper-interior/" target="_blank" rel="noopener">查看模型套件 ↗</a></div></div>
+    <div class="library-card"><b>🛏️ 房车与露营车模型</b>可找整车和室内布局参考，适合研究空间组合。<div class="library-actions"><a href="https://mint.gg/free-3d-models/collection/vans-campers-buses" target="_blank" rel="noopener">浏览模型 ↗</a></div></div>
+    <div class="library-card"><b>🪑 通用家具模型</b>补充床、椅子、桌子、柜体等单件模型。<div class="library-actions"><a href="https://mint.gg/free-3d-models/collection/home-and-furniture" target="_blank" rel="noopener">浏览家具 ↗</a></div></div>
+    <div class="library-card"><b>🚐 完整房车室内场景</b>可作为整套布局参考；整车模型不一定能自动拆成独立家具。<div class="library-actions"><a href="https://www.innerscene.com/tools/library/3d-parts/generic-high-roof-campervan-2b3b391b" target="_blank" rel="noopener">查看完整场景 ↗</a></div></div>
+  </div>
+  <h3>一键套用布局模板</h3>
+  <p class="hint">模板会在当前车厢内生成可独立编辑的家具组合；套用会替换当前家具，请先导出备份。</p>
+  <div class="library">
+    <div class="library-card"><b>双人旅行 B 型</b>后置双人床＋侧边厨房＋前部卡座。<div class="library-actions"><button class="secondary" data-layout="b-couple">套用布局</button></div></div>
+    <div class="library-card"><b>家庭上下铺 B 型</b>上下铺＋厨房＋餐桌＋储物柜。<div class="library-actions"><button class="secondary" data-layout="b-family">套用布局</button></div></div>
+    <div class="library-card"><b>C 型生活布局</b>额头床＋后床＋厨房＋沙发＋卫浴。<div class="library-actions"><button class="secondary" data-layout="c-home">套用布局</button></div></div>
+    <div class="library-card"><b>空白方案</b>清空家具，从零开始设计。<div class="library-actions"><button class="secondary" data-layout="empty">清空布局</button></div></div>
+  </div>
 </aside>
 
 <section class="workspace">
@@ -333,6 +350,45 @@ function loadData(data){
 function syncDims(){$("vanL").value=state.L;$("vanW").value=state.W;$("vanH").value=state.H;$("wallT").value=state.wall}
 function addByType(t){const it=makeItem(t);it.x=clamp(it.x,0,state.L-it.w);it.y=clamp(it.y,0,state.W-it.d);renderAll()}
 $("catalog").addEventListener("click",e=>{const b=e.target.closest("button[data-type]");if(b)addByType(b.dataset.type)});
+const layoutTemplates={
+ "b-couple":[
+  ["bed","后置双人床",3600,250,1400,1900,520],
+  ["kitchen","侧边厨房柜",2200,0,1200,600,900],
+  ["fridge","冰箱",1550,0,550,600,1250],
+  ["sofa","前部卡座",250,250,1500,750,850],
+  ["table","餐桌",650,1050,800,550,740],
+  ["overhead","吊柜",2200,0,1000,350,450]
+ ],
+ "b-family":[
+  ["singlebed","下铺",3500,100,900,1900,500],
+  ["singlebed","上铺",3500,1100,900,1900,500],
+  ["kitchen","厨房柜",2100,0,1200,600,900],
+  ["fridge","冰箱",1500,0,550,600,1250],
+  ["table","餐桌",500,950,850,600,740],
+  ["cabinet","储物柜",500,100,600,450,1100]
+ ],
+ "c-home":[
+  ["bed","后部双人床",4300,250,1400,1800,520],
+  ["singlebed","额头床",200,250,1300,1900,500],
+  ["kitchen","厨房柜",2500,0,1300,600,900],
+  ["sofa","客厅沙发",1700,1000,1500,800,850],
+  ["table","餐桌",1900,250,800,600,740],
+  ["toilet","房车马桶",3500,1500,400,500,420],
+  ["shower","淋浴间",3900,1400,800,700,1900]
+ ]
+};
+function applyLayout(key){
+ if(key==="empty"){if(!confirm("确定清空当前家具吗？建议先导出 JSON 备份。"))return;state.items=[];state.selected=null;renderAll();return}
+ if(!confirm("套用布局会替换当前家具。建议先导出 JSON 备份。继续吗？"))return;
+ const specs=layoutTemplates[key];if(!specs)return;
+ state.items=[];
+ for(const [type,name,x,y,w,d,h] of specs){
+  const base=defaults[type];const item={id:state.nextId++,type,name,x:clamp(x,0,Math.max(0,state.L-w)),y:clamp(y,0,Math.max(0,state.W-d)),z:0,w:Math.min(w,state.L),d:Math.min(d,state.W),h:Math.min(h,state.H),rot:0,color:palette[state.items.length%palette.length],customModel:null};
+  state.items.push(item);
+ }
+ state.selected=state.items[0]?.id??null;renderAll();
+}
+document.querySelectorAll("button[data-layout]").forEach(b=>b.addEventListener("click",()=>applyLayout(b.dataset.layout)));
 $("applyVan").onclick=()=>{state.L=clamp(Number($("vanL").value)||6000,1000,20000);state.W=clamp(Number($("vanW").value)||2200,1200,4000);state.H=clamp(Number($("vanH").value)||2000,1200,4000);state.wall=clamp(Number($("wallT").value)||40,0,200);for(const it of state.items){it.x=clamp(it.x,0,Math.max(0,state.L-it.w));it.y=clamp(it.y,0,Math.max(0,state.W-it.d))}renderAll()};
 $("deleteBtn").onclick=()=>{if(!selected())return;state.items=state.items.filter(i=>i.id!==state.selected);state.selected=state.items[0]?.id??null;renderAll()};
 $("duplicateBtn").onclick=()=>{const it=selected();if(!it)return;const copy={...it,id:state.nextId++,x:clamp(it.x+150,0,state.L-it.w),y:clamp(it.y+150,0,state.W-it.d)};state.items.push(copy);state.selected=copy.id;renderAll()};
