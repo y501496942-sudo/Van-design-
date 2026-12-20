@@ -74,7 +74,7 @@ main{max-width:1600px;padding:16px;gap:14px;grid-template-columns:270px minmax(0
 #view3d{height:600px;min-height:540px;background:linear-gradient(145deg,#e8e7df,#cbd4ca)}
 #view3d canvas{touch-action:pan-y}
 .view-caption{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;pointer-events:none;color:#f8f6ef;text-shadow:0 1px 5px #000;font-size:10px;letter-spacing:.4px}
-.studio-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px;background:#f7f6f1;border:1px solid #dedbd2;border-radius:12px}.studio-tools button{font-size:11px;padding:9px 11px;min-height:36px}.studio-tools button:disabled{opacity:.38;cursor:not-allowed}.studio-tools .active-tool{background:#dce9dd;color:#315b3d;border:1px solid #b9d0bb}.tool-divider{height:22px;width:1px;background:#d9d8ce}.view-tools{background:#eef1eb}.view-tools button{flex:1 1 auto}.view-tools button.active-tool{background:#dce9dd;color:#315b3d;border:1px solid #b9d0bb}@media(max-width:430px){.studio-tools{gap:5px}.studio-tools button{flex:1 1 auto;padding:9px 7px;font-size:10px}}
+.studio-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px;background:#f7f6f1;border:1px solid #dedbd2;border-radius:12px}.studio-tools button{font-size:11px;padding:9px 11px;min-height:36px}.studio-tools button:disabled{opacity:.38;cursor:not-allowed}.studio-tools .active-tool{background:#dce9dd;color:#315b3d;border:1px solid #b9d0bb}.tool-divider{height:22px;width:1px;background:#d9d8ce}.view-tools{background:#eef1eb}.view-tools button{flex:1 1 auto}.view-tools button.active-tool{background:#dce9dd;color:#315b3d;border:1px solid #b9d0bb}.walk-pad{display:none;justify-content:center;align-items:center;gap:6px;padding:7px}.walk-pad button{min-width:42px;min-height:38px}.walk-pad.visible{display:flex}.walk-pad>div{display:flex;gap:6px}@media(max-width:430px){.studio-tools{gap:5px}.studio-tools button{flex:1 1 auto;padding:9px 7px;font-size:10px}}
 #plan2d{height:600px}
 button{border-radius:9px;background:#55765f}
 button.secondary{background:#eceee8;color:#35443a}
@@ -172,6 +172,7 @@ footer{padding-top:8px}
   <div class="tabs"><button id="tab2d">2D 精确布局</button><button class="active" id="tab3d">3D 沉浸空间</button></div>
   <div class="studio-tools" aria-label="设计操作工具"><button class="secondary" id="undoBtn" disabled>↶ 撤销</button><button class="secondary" id="redoBtn" disabled>↷ 重做</button><span class="tool-divider"></span><button class="secondary" id="rotateLeftBtn" disabled>↶ 左转 15°</button><button class="secondary" id="rotateRightBtn" disabled>↷ 右转 15°</button><button class="secondary active-tool" id="snapBtn" aria-pressed="true">网格吸附：开</button></div>
   <div class="studio-tools view-tools" aria-label="3D视角"><button class="secondary" id="viewTopBtn">俯视</button><button class="secondary" id="viewFrontBtn">侧视</button><button class="secondary" id="viewInteriorBtn">室内视角</button><button class="secondary" id="walkBtn">进入漫游</button><button class="secondary" id="cutawayBtn" aria-pressed="false">剖切观察：关</button></div>
+  <div class="walk-pad" id="walkPad" aria-label="漫游方向控制"><button class="secondary" data-walk="forward">▲</button><div><button class="secondary" data-walk="left">◀</button><button class="secondary" data-walk="back">▼</button><button class="secondary" data-walk="right">▶</button></div></div>
   <div class="view">
     <canvas id="plan2d" style="display:none"></canvas>
     <div id="view3d"></div>
@@ -568,13 +569,14 @@ function focusView(mode){
 function toggleWalkMode(){
  if(!threeReady)init3D();
  walkMode=!walkMode;
+ $("walkPad").classList.toggle("visible",walkMode);
  if(walkMode){
   const H=state.H/1000,W=state.W/1000;
   camera.position.set(0,Math.min(1.55,H*.72),W*.34);
   controls.target.set(0,Math.min(1.55,H*.72),-W*.25);
   controls.enablePan=false;controls.minDistance=.08;controls.maxDistance=3.5;
   $("walkBtn").textContent="退出漫游";
- }else{controls.enablePan=true;controls.minDistance=.6;controls.maxDistance=24;$("walkBtn").textContent="进入漫游";focusView("interior")}
+ }else{controls.enablePan=true;controls.minDistance=.6;controls.maxDistance=24;$("walkBtn").textContent="进入漫游";$("walkPad").classList.remove("visible");focusView("interior")}
  controls.update();
 }
 function toggleCutaway(){
@@ -633,6 +635,19 @@ $("viewTopBtn").onclick=()=>focusView("top");
 $("viewFrontBtn").onclick=()=>focusView("side");
 $("viewInteriorBtn").onclick=()=>focusView("interior");
 $("walkBtn").onclick=toggleWalkMode;
+function moveWalk(direction){
+ if(!walkMode||!threeReady)return;
+ const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();
+ const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
+ const move=new THREE.Vector3(),step=.18;
+ if(direction==="forward")move.add(forward.multiplyScalar(step));
+ if(direction==="back")move.add(forward.multiplyScalar(-step));
+ if(direction==="left")move.add(right.multiplyScalar(-step));
+ if(direction==="right")move.add(right.multiplyScalar(step));
+ camera.position.add(move);controls.target.add(move);
+}
+document.querySelectorAll("[data-walk]").forEach(btn=>btn.addEventListener("click",()=>moveWalk(btn.dataset.walk)));
+
 $("cutawayBtn").onclick=toggleCutaway;
 window.addEventListener("keydown",e=>{
  if(!walkMode||!threeReady||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||""))return;
