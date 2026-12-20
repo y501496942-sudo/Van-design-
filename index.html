@@ -38,7 +38,7 @@ button:active{transform:scale(.98)}.btnrow{display:flex;gap:7px;flex-wrap:wrap}.
 .view{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:430px;position:relative}
 #plan2d{width:100%;height:500px;display:block;touch-action:none}
 #view3d{height:500px;position:relative;background:linear-gradient(#eaf0eb,#dce5de)}
-#view3d canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+#view3d canvas{width:100%;height:100%;display:block;touch-action:none}
 .hint{font-size:11px;color:var(--muted);line-height:1.55}
 .furniture-list{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow:auto}
 .furniture-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:8px;border-radius:9px;font-size:12px}
@@ -594,7 +594,9 @@ function pointOnCanvas(e){const r=canvas.getBoundingClientRect();return{x:e.clie
 function hitItem(p){for(let i=state.items.length-1;i>=0;i--){let it=state.items[i],x=offsetX+it.x*scale,y=offsetY+it.y*scale;if(p.x>=x&&p.x<=x+it.w*scale&&p.y>=y&&p.y<=y+it.d*scale)return it}return null}
 canvas.addEventListener("pointerdown",e=>{const p=pointOnCanvas(e),it=hitItem(p);if(it){state.selected=it.id;dragging=true;dragItem=it;activePointer=e.pointerId;lastX=p.x-it.x*scale;lastY=p.y-it.y*scale;canvas.setPointerCapture(e.pointerId);renderAll()}});
 canvas.addEventListener("pointermove",e=>{if(!dragging||!dragItem||e.pointerId!==activePointer)return;const p=pointOnCanvas(e);dragItem.x=clamp(Math.round((p.x-lastX-offsetX)/scale),0,state.L-dragItem.w);dragItem.y=clamp(Math.round((p.y-lastY-offsetY)/scale),0,state.W-dragItem.d);draw2D();updateProperties(false);if(threeReady)rebuild3D();});
-canvas.addEventListener("pointerup",()=>{dragging=false;dragItem=null;activePointer=null;checkSpace();autoSave()});
+const finish2DDrag=()=>{dragging=false;dragItem=null;activePointer=null;checkSpace();autoSave()};
+canvas.addEventListener("pointerup",finish2DDrag);
+canvas.addEventListener("pointercancel",finish2DDrag);
 
 function renderList(){
  const box=$("furnitureList");if(!state.items.length){box.innerHTML='<div class="empty">还没有家具</div>';return}
