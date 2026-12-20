@@ -211,13 +211,13 @@ footer{max-width:1900px;padding:0 18px 14px;font-size:10px}
   <details class="furniture-store" id="furnitureStore">
     <summary class="store-summary"><span><b>房车家具与设备选型库</b><small>按分类查找家具，点击展开</small></span><span class="store-count">20 类　＋</span></summary>
     <div class="store-content">
-      <p class="hint">选择家具类别或搜索品牌、型号；点击商品卡片即可加入车厢。</p>
+      <p class="hint">选择家具类别或搜索品牌、型号；点击商品卡片即可加入车厢。厂家 SKU 会按规格加入可编辑模型；下方 CC0 模型库可下载真实外观 GLB，再用“导入 GLB / GLTF 模型”放入场景。</p>
       <input id="catalogSearch" type="text" placeholder="搜索：床、冰箱、微波炉、品牌或型号…">
       <div class="store-layout"><nav id="catalogCategories" class="category-nav" aria-label="家具分类">
         <button class="category active" data-category="all">全部分类 <small>20</small></button>
         <button class="category" data-category="storage">收纳系统</button><button class="category" data-category="bedroom">卧室</button><button class="category" data-category="living">客厅</button><button class="category" data-category="kitchen">厨房设备</button><button class="category" data-category="bathroom">卫浴</button><button class="category" data-category="appliance">电器</button>
       </nav><div id="catalog" class="product-grid"></div></div><div id="catalogSourceLinks" class="catalog-source-links"></div>
-      <div class="store-foot">注意：已核实商品型号会标注尺寸和来源；缺少可靠尺寸的商品不会伪装成可用 SKU。</div>
+      <div class="store-foot">说明：厂家商品参数与 3D 外观分开标注。当前厂家 SKU 仍是尺寸参数代理模型（非厂家 CAD）；CC0 模型库提供可下载的独立 GLB 外观，下载后需手动导入。品牌商品图片/原厂 CAD 尚未逐款接入。</div>
     </div>
   </details>
   <h3>导入真实家具模型</h3>
@@ -1097,12 +1097,13 @@ const realProducts=[
  {"id":"recpro-dinette-table-40","type":"liftTable","brand":"RecPro","model":"40-inch Dinette Tabletop（40×30英寸）","w":1016,"d":762,"h":25,"weightKg":5.33,"source":"RecPro 40英寸卡座配套桌面：40×30英寸，桌面重量11.75磅；厚度未在页面明确，模型厚度25mm仅为可编辑占位值","url":"https://recpro.com/recpro-40-rv-dinette-booth-cloth-with-optional-table-and-leg/"}
 ];
 const catalogSources={
- storage:[["Open Road Interiors · 186 款家具/柜体等","https://openroadinteriors.com/collections/all"],["RecPro 房车家具目录","https://recpro.com/recpro-rv-furniture-catalog/"]],
- bedroom:[["RecPro 床垫、上下铺与卧室家具","https://recpro.com/rv-bunk-bed/"],["Open Road Interiors · 186 款家具","https://openroadinteriors.com/collections/all"]],
- living:[["RecPro 沙发、卡座、躺椅、桌椅","https://recpro.com/rv-furniture/"],["Villa International 卡座系列","https://www.glastop.com/rv-furniture-products.asp?id=113"],["Open Road Interiors · 186 款家具","https://openroadinteriors.com/collections/all"]],
- kitchen:[["Dometic 房车厨房 · 78 个结果","https://www.dometic.com/en/category/rv-and-van/rv-kitchen"],["Dometic 水槽 · 33 个结果","https://www.dometic.com/en/category/rv-and-van/rv-kitchen/rv-sinks"],["RecPro 房车厨房电器","https://recpro.com/rv-appliances/"]],
+ storage:[["Grab3D · CC0 家具与室内模型库（可下载 GLB）","https://grab3d.com/models/furniture/"],["Mint · 真实风格室内家具模型（CC0）","https://mint.gg/free-3d-models/collection/indoor-furniture-and-decor"]],
+[["Open Road Interiors · 186 款家具/柜体等","https://openroadinteriors.com/collections/all"],["RecPro 房车家具目录","https://recpro.com/recpro-rv-furniture-catalog/"]],
+ bedroom:[["RecPro 床垫、上下铺与卧室家具","https://recpro.com/rv-bunk-bed/"],["Mint · 床与卧室家具 3D 模型（CC0）","https://mint.gg/free-3d-models/collection/bedroom-furniture-and-beds"],["Open Road Interiors · 186 款家具","https://openroadinteriors.com/collections/all"]],
+ living:[["RecPro 沙发、卡座、躺椅、桌椅","https://recpro.com/rv-furniture/"],["Villa International 卡座系列","https://www.glastop.com/rv-furniture-products.asp?id=113"],["Mint · 45 款沙发/座椅 3D 模型（CC0，含真实风格）","https://mint.gg/free-3d-models/collection/sofas-couches-armchairs"],["Open Road Interiors · 186 款家具","https://openroadinteriors.com/collections/all"]],
+ kitchen:[["Dometic 房车厨房 · 78 个结果","https://www.dometic.com/en/category/rv-and-van/rv-kitchen"],["Dometic 水槽 · 33 个结果","https://www.dometic.com/en/category/rv-and-van/rv-kitchen/rv-sinks"],["Mint · 厨房与电器 3D 模型（CC0，可下载 GLB）","https://mint.gg/free-3d-models/style/realistic/kitchen"],["Grab3D · 厨房组合模型（CC0，GLB）","https://grab3d.com/models/furniture/kitchen/"],["RecPro 房车厨房电器","https://recpro.com/rv-appliances/"]],
  bathroom:[["Lippert 房车卫浴产品目录","https://www.lippert.com/rv-camping/interior/bathroom"]],
- appliance:[["RecPro 房车电器分类目录","https://recpro.com/rv-appliances/"],["Dometic 房车厨房电器 · 78 个结果","https://www.dometic.com/en/category/rv-and-van/rv-kitchen"]]
+ appliance:[["RecPro 房车电器分类目录","https://recpro.com/rv-appliances/"],["Mint · 家用电器/室内设备 3D 模型（CC0）","https://mint.gg/free-3d-models/collection/home-appliances-and-interior-props"],["Dometic 房车厨房电器 · 78 个结果","https://www.dometic.com/en/category/rv-and-van/rv-kitchen"]]
 };
 let activeCatalogCategory="all";
 function renderCatalog(){
@@ -1110,7 +1111,7 @@ function renderCatalog(){
  const shown=catalogProducts.filter(p=>(activeCatalogCategory==="all"||p.cat===activeCatalogCategory)&&(!q||(p.name+" "+p.dims+" "+p.type+" "+realProducts.filter(s=>s.type===p.type).map(s=>s.brand+" "+s.model).join(" ")).toLowerCase().includes(q)));
  $("catalog").innerHTML=shown.map(p=>{
   const skus=realProducts.filter(s=>s.type===p.type);
-  const skuHtml=skus.map(s=>'<div class="sku-row"><div><b>'+s.brand+' '+s.model+'</b><small>'+s.w+' × '+s.d+' × '+s.h+' mm · '+(s.weightKg===null?"重量未公布":s.weightKg+" kg")+'</small><small>厂家规格 · '+s.source+'</small></div><button class="sku-add" data-sku="'+s.id+'">按规格加入</button></div>').join("");
+  const skuHtml=skus.map(s=>'<div class="sku-row"><div><b>'+s.brand+' '+s.model+'</b><small>'+s.w+' × '+s.d+' × '+s.h+' mm · '+(s.weightKg===null?"重量未公布":s.weightKg+" kg")+'</small><small>厂家参数 · '+s.source+'；3D 外观为尺寸代理模型（非厂家 CAD）</small></div><button class="sku-add" data-sku="'+s.id+'">按规格加入</button></div>').join("");
   return '<article class="product-card"><span class="product-icon">'+p.icon+'</span><strong>'+p.name+'</strong><small>已收录核实型号：'+skus.length+' 款</small><small>通用尺寸参考 · '+p.dims+'（可编辑）</small><button class="sku-add generic-add" data-type="'+p.type+'">添加可编辑尺寸模型</button>'+(skuHtml?'<div class="sku-list"><span class="verified-title">已核实商品型号</span>'+skuHtml+'</div>':'')+'</article>';
  }).join("")||'<div class="empty">没有找到匹配项目，试试其他关键词。</div>';
  const cats=activeCatalogCategory==="all"?Object.keys(catalogSources):[activeCatalogCategory];
