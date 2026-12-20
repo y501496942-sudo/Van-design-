@@ -105,7 +105,7 @@ footer{padding-top:8px}
  .studio-heading h2{font-size:19px}
 }
 
-</style>
+.catalog-source-links{margin:14px 0;padding:13px;border:1px solid #d9e0d9;border-radius:12px;background:#f7f8f5;font-size:13px}.catalog-source-links b{display:block;margin-bottom:8px}.source-link-list{display:flex;flex-wrap:wrap;gap:8px}.source-link-list a{display:inline-block;padding:7px 10px;border-radius:8px;background:#fff;border:1px solid #dce2dc;color:#315d48;text-decoration:none;font-size:12px}.product-card>small:first-of-type{font-weight:700;color:#416c55}</style>
 </head>
 <body>
 <header><div class="brand">VanDesign <small>房车空间设计工作台 · 2D / 3D</small></div><div class="status" id="saveStatus">本机自动保存</div></header>
@@ -131,13 +131,13 @@ footer{padding-top:8px}
   </div>
   <div class="btnrow" style="margin-top:9px"><button id="applyVan">应用尺寸</button><button class="secondary" id="resetView">重置视角</button></div>
   <section class="furniture-store">
-    <div class="store-head"><div><h3>房车家具与设备选型库</h3><p>按真实设备类别查找。先放入可编辑尺寸模型，再逐步补充有来源的品牌型号。</p></div><span class="store-count">20 类</span></div>
+    <div class="store-head"><div><h3>房车家具与设备选型库</h3><p>当前内置型号只是第一批。每类都应继续扩充到大量真实在售款式；这里同时列出品牌完整目录入口，已核实尺寸的型号才会标为可直接加入。</p></div><span class="store-count">20 类</span></div>
     <input id="catalogSearch" type="text" placeholder="搜索：床、冰箱、微波炉、品牌或型号…">
     <div class="store-layout"><nav id="catalogCategories" class="category-nav" aria-label="家具分类">
       <button class="category active" data-category="all">全部分类 <small>20</small></button>
       <button class="category" data-category="storage">收纳系统</button><button class="category" data-category="bedroom">卧室</button><button class="category" data-category="living">客厅</button><button class="category" data-category="kitchen">厨房设备</button><button class="category" data-category="bathroom">卫浴</button><button class="category" data-category="appliance">电器</button>
-    </nav><div id="catalog" class="product-grid"></div></div>
-    <div class="store-foot">当前标注“尺寸占位模型”的项目不是品牌商品，也不代表真实在售 SKU。真实商品图片、品牌型号、重量与 3D/CAD 文件会逐项核实来源和授权后收录。</div>
+    </nav><div id="catalog" class="product-grid"></div></div><div id="catalogSourceLinks" class="catalog-source-links"></div>
+    <div class="store-foot">注意：外部目录链接用于浏览厂家/零售商完整产品线，不代表这些商品已导入本软件。软件内“已核实商品型号”只显示已录入尺寸和来源的型号；缺少可靠尺寸或授权的商品不会伪装成可用 SKU。</div>
   </section>
   <h3>导入真实家具模型</h3>
   <button class="secondary" id="importModel" style="width:100%">＋ 导入 GLB / GLTF 模型</button>
@@ -653,6 +653,14 @@ const realProducts=[
  {id:"equator-850-dryer",type:"dryer",brand:"Equator",model:"850 Compact Vented Dryer",w:597,d:546,h:673,weightKg:23.6,source:"Equator官方产品规格；尺寸重量英制换算",url:"https://equatorappliances.com/product-detail.php?category_id=140&product=equator-13-lbs-white-super-washer-13-lbs-white-compact-vented-dryer---stackable-set-540-1720"}
 
 ];
+const catalogSources={
+ storage:[["Open Road Interiors · 186 款家具/柜体等","https://openroadinteriors.com/collections/all"],["RecPro 房车家具目录","https://recpro.com/recpro-rv-furniture-catalog/"]],
+ bedroom:[["RecPro 床垫、上下铺与卧室家具","https://recpro.com/rv-bunk-bed/"],["Open Road Interiors · 186 款家具","https://openroadinteriors.com/collections/all"]],
+ living:[["RecPro 沙发、卡座、躺椅、桌椅","https://recpro.com/rv-furniture/"],["Villa International 卡座系列","https://www.glastop.com/rv-furniture-products.asp?id=113"],["Open Road Interiors · 186 款家具","https://openroadinteriors.com/collections/all"]],
+ kitchen:[["Dometic 房车厨房 · 78 个结果","https://www.dometic.com/en/category/rv-and-van/rv-kitchen"],["Dometic 水槽 · 33 个结果","https://www.dometic.com/en/category/rv-and-van/rv-kitchen/rv-sinks"],["RecPro 房车厨房电器","https://recpro.com/rv-appliances/"]],
+ bathroom:[["Lippert 房车卫浴产品目录","https://www.lippert.com/rv-camping/interior/bathroom"]],
+ appliance:[["RecPro 房车电器分类目录","https://recpro.com/rv-appliances/"],["Dometic 房车厨房电器 · 78 个结果","https://www.dometic.com/en/category/rv-and-van/rv-kitchen"]]
+};
 let activeCatalogCategory="all";
 function renderCatalog(){
  const q=($("catalogSearch")?.value||"").trim().toLowerCase();
@@ -660,8 +668,12 @@ function renderCatalog(){
  $("catalog").innerHTML=shown.map(p=>{
   const skus=realProducts.filter(s=>s.type===p.type);
   const skuHtml=skus.map(s=>'<div class="sku-row"><div><b>'+s.brand+' '+s.model+'</b><small>'+s.w+' × '+s.d+' × '+s.h+' mm · '+(s.weightKg===null?"重量未公布":s.weightKg+" kg")+'</small><small>厂家规格 · '+s.source+'</small></div><button class="sku-add" data-sku="'+s.id+'">按规格加入</button></div>').join("");
-  return '<article class="product-card"><span class="product-icon">'+p.icon+'</span><strong>'+p.name+'</strong><small>通用尺寸参考 · '+p.dims+'</small><small>非品牌 SKU · 可编辑尺寸</small><button class="sku-add generic-add" data-type="'+p.type+'">添加通用占位模型</button>'+(skuHtml?'<div class="sku-list"><span class="verified-title">已核实商品型号</span>'+skuHtml+'</div>':'')+'</article>';
+  return '<article class="product-card"><span class="product-icon">'+p.icon+'</span><strong>'+p.name+'</strong><small>已收录核实型号：'+skus.length+' 款</small><small>通用尺寸参考 · '+p.dims+'（可编辑）</small><button class="sku-add generic-add" data-type="'+p.type+'">添加可编辑尺寸模型</button>'+(skuHtml?'<div class="sku-list"><span class="verified-title">已核实商品型号</span>'+skuHtml+'</div>':'')+'</article>';
  }).join("")||'<div class="empty">没有找到匹配项目，试试其他关键词。</div>';
+ const cats=activeCatalogCategory==="all"?Object.keys(catalogSources):[activeCatalogCategory];
+ const links=cats.flatMap(k=>(catalogSources[k]||[]).map(x=>'<a href="'+x[1]+'" target="_blank" rel="noopener">'+x[0]+' ↗</a>'));
+ const sourceBox=document.getElementById("catalogSourceLinks");
+ if(sourceBox)sourceBox.innerHTML='<b>品牌完整目录（外部浏览）</b><div class="source-link-list">'+links.join("")+'</div>';
 }
 $("catalogCategories").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;activeCatalogCategory=b.dataset.category;document.querySelectorAll(".category").forEach(x=>x.classList.toggle("active",x===b));renderCatalog()});
 $("catalogSearch").addEventListener("input",renderCatalog);
