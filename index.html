@@ -702,15 +702,31 @@ function rebuild3D(){
   addVanBox(shell,1.05,.13,W*.72,L/2-.95,H-.20,0,"#d6c5ad");
   addVanBox(shell,.10,.34,W*.78,L/2-.36,H-.43,0,trim);
  }else if(profile==="motorhome"){
-  addVanBox(shell,1.05,.13,W*.86,L/2-.95,H-.22,0,"#d6c5ad");
+  // A-class bus interior: broad raised front lounge/over-cab transition and full-width overhead storage.
+  addVanBox(shell,1.35,.16,W*.88,L/2-1.12,H-.34,0,"#76553e");
+  addVanBox(shell,1.24,.13,W*.84,L/2-1.12,H-.20,0,"#d6c5ad");
+  addVanBox(shell,L*.72,.24,.34,-L*.08,H-.38,-W*.34,"#b99b78");
+  addVanBox(shell,L*.72,.24,.34,-L*.08,H-.38,W*.34,"#b99b78");
  }
- // Off-road variant gets reinforced lower cladding and roof rack rails.
+ // Off-road variant: rugged interior protection, raised rear gear platform and roof rails.
  if(isOffroad){
   for(const side of [-1,1])addVanBox(shell,L*.82,.16,.055,0,.24,side*(W/2+.015),"#454a46");
   for(const side of [-1,1])addVanBox(shell,L*.58,.045,.06,0,H+.015,side*(W*.34),"#4b514d");
+  addVanBox(shell,L*.34,.22,W*.72,-L*.27,.24,0,"#4b514d");
+  addVanBox(shell,L*.30,.10,.08,-L*.27,.40,-W*.34,"#b18a5d");
+  addVanBox(shell,L*.30,.10,.08,-L*.27,.40,W*.34,"#b18a5d");
  }
- // Electric camper: softer interior finish and a compact front storage console.
- if(isElectric)addVanBox(shell,.48,.42,.72,L/2-1.05,.34,-W*.30,"#c5c9c2");
+ // Electric camper: distinctive compact front console, battery enclosure and slim overhead cabinets.
+ if(isElectric){
+  addVanBox(shell,.58,.42,.78,L/2-1.08,.34,-W*.30,"#c5c9c2");
+  addVanBox(shell,L*.48,.28,.32,-L*.12,H-.25,-W*.34,"#c5c9c2");
+  addVanBox(shell,L*.48,.28,.32,-L*.12,H-.25,W*.34,"#c5c9c2");
+  addVanBox(shell,.12,.34,W*.62,-L*.40,.30,0,"#77847d");
+ }
+ // B-type remains the compact high-roof van baseline; its rear side cabinets are deliberately slim.
+ if(profile==="modern"){
+  for(const side of [-1,1])addVanBox(shell,L*.24,.30,.20,-L*.30,H-.24,side*(W*.37),"#b99b78");
+ }
  // Draw a distinct exterior profile for the selected RV body.
  addVehicleExterior(shell,L,W,H,profile);
  shell.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
