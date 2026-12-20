@@ -137,7 +137,7 @@ let scene,camera,renderer,controls,raycaster,mouse,threeReady=false,dragging=fal
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function makeItem(type,x,y){
  const d=defaults[type]||{name:"导入模型",w:800,d:800,h:800,emoji:"📦"};
- const it={id:state.nextId++,type,name:d.name,x:x??Math.round(state.L*.18),y:y??Math.round(state.W*.18),w:d.w,d:d.d,h:d.h,rot:0,color:palette[state.items.length%palette.length],customModel:null};
+const it={id:state.nextId++,type,name:d.name,x:x??Math.round(state.L*.18),y:y??Math.round(state.W*.18),z:0,w:d.w,d:d.d,h:d.h,rot:0,color:palette[state.items.length%palette.length],customModel:null};
  state.items.push(it);state.selected=it.id;renderAll();return it;
 }
 function selected(){return state.items.find(i=>i.id===state.selected)}
@@ -266,7 +266,7 @@ function rebuild3D(){
   let obj;
   if(it.customModel&&modelCache.has(it.customModel)){obj=modelCache.get(it.customModel).clone(true);obj.userData.itemId=it.id;obj.scale.set(wScale(obj,it),hScale(obj,it),dScale(obj,it));}
   else obj=createFurniture(it);
-  obj.position.set((it.x+it.w/2-state.L/2)/1000,it.h/2000,(it.y+it.d/2-state.W/2)/1000);
+ obj.position.set((it.x+it.w/2-state.L/2)/1000,(it.h/2000+(it.z||0)/1000),(it.y+it.d/2-state.W/2)/1000);
   obj.rotation.y=-it.rot*Math.PI/180;
   obj.userData.itemId=it.id;scene.add(obj);
   if(it.id===state.selected){const outline=new THREE.BoxHelper(obj,0x2b9a65);outline.userData.itemId=it.id;scene.add(outline)}
@@ -307,8 +307,8 @@ function renderList(){
 function updateProperties(full=true){
  const p=$("propertyPanel"),it=selected();if(!it){p.innerHTML='<div class="empty">请先添加或选择一件家具</div>';return}
  if(full)p.innerHTML="";
- const fields=[["名称","name","text"],["长度 mm","w","number"],["宽度 mm","d","number"],["高度 mm","h","number"],["X 位置 mm","x","number"],["Y 位置 mm","y","number"],["旋转角度 °","rot","number"]];
- if(full){for(const [title,key,type] of fields){const lab=document.createElement("label");lab.textContent=title;const input=document.createElement("input");input.type=type;input.value=it[key];input.dataset.key=key;input.addEventListener("change",()=>{it[key]=type==="number"?Number(input.value):input.value;if(["w","d","h"].includes(key))it[key]=Math.max(50,it[key]);if(key==="x")it.x=clamp(it.x,0,state.L-it.w);if(key==="y")it.y=clamp(it.y,0,state.W-it.d);renderAll()});p.append(lab,input)}const lab=document.createElement("label");lab.textContent="家具颜色 / 材质色";const color=document.createElement("input");color.type="color";color.value=it.color;color.oninput=()=>{it.color=color.value;draw2D();if(threeReady)rebuild3D()};p.append(lab,color);const rot=document.createElement("button");rot.className="secondary";rot.style.width="100%";rot.style.marginTop="8px";rot.textContent="旋转 90°";rot.onclick=()=>{it.rot=(it.rot+90)%360;renderAll()};p.append(rot)}
+const fields=[["名称","name","text"],["长度 mm","w","number"],["宽度 mm","d","number"],["高度 mm","h","number"],["X 位置 mm","x","number"],["Y 位置 mm","y","number"],["Z 高度位置 mm","z","number"],["旋转角度 °","rot","number"]];
+ if(full){for(const [title,key,type] of fields){const lab=document.createElement("label");lab.textContent=title;const input=document.createElement("input");input.type=type;input.value=it[key];input.dataset.key=key;input.addEventListener("change",()=>{it[key]=type==="number"?Number(input.value):input.value;if(["w","d","h"].includes(key))it[key]=Math.max(50,it[key]);if(key==="x")it.x=clamp(it.x,0,state.L-it.w);if(key==="y")it.y=clamp(it.y,0,state.W-it.d);if(key==="z")it.z=clamp(it.z,0,state.H-it.h);renderAll();renderAll()});p.append(lab,input)}const lab=document.createElement("label");lab.textContent="家具颜色 / 材质色";const color=document.createElement("input");color.type="color";color.value=it.color;color.oninput=()=>{it.color=color.value;draw2D();if(threeReady)rebuild3D()};p.append(lab,color);const rot=document.createElement("button");rot.className="secondary";rot.style.width="100%";rot.style.marginTop="8px";rot.textContent="旋转 90°";rot.onclick=()=>{it.rot=(it.rot+90)%360;renderAll()};p.append(rot)}
  else{const inputs=p.querySelectorAll("input");inputs.forEach(inp=>{if(document.activeElement!==inp)inp.value=it[inp.dataset.key]??it.color})}
 }
 function checkSpace(){
@@ -319,7 +319,7 @@ function checkSpace(){
 function renderAll(){draw2D();renderList();updateProperties(true);checkSpace();if(threeReady)rebuild3D();autoSave()}
 function autoSave(){try{localStorage.setItem("vandesign_project",JSON.stringify(exportData()));$("saveStatus").textContent="已自动保存到本机"}catch(e){$("saveStatus").textContent="自动保存空间不足"}}
 function exportData(){return {version:2,L:state.L,W:state.W,H:state.H,wall:state.wall,items:state.items,nextId:state.nextId}}
-function loadData(data){state.L=Number(data.L)||6000;state.W=Number(data.W)||2200;state.H=Number(data.H)||2000;state.wall=Number(data.wall)||40;state.items=Array.isArray(data.items)?data.items:[];state.nextId=Number(data.nextId)||state.items.reduce((m,x)=>Math.max(m,x.id+1),1);state.selected=state.items[0]?.id??null;syncDims();renderAll()}
+function loadData(data){state.L=Number(data.L)||6000;state.W=Number(data.W)||2200;state.H=Number(data.H)||2000;state.wall=Number(data.wall)||40;state.items=Array.isArray(data.items)?data.items.map(it=>({...it,z:Number(it.z)||0})):[];
 function syncDims(){$("vanL").value=state.L;$("vanW").value=state.W;$("vanH").value=state.H;$("wallT").value=state.wall}
 function addByType(t){const it=makeItem(t);it.x=clamp(it.x,0,state.L-it.w);it.y=clamp(it.y,0,state.W-it.d);renderAll()}
 $("catalog").addEventListener("click",e=>{const b=e.target.closest("button[data-type]");if(b)addByType(b.dataset.type)});
