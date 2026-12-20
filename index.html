@@ -190,7 +190,7 @@ footer{max-width:1900px;padding:0 18px 14px;font-size:10px}
 <main>
 <aside class="panel">
   <h2>场景设置 / 车型</h2>
-  <p class="hint">选择车型后默认进入车厢内部设计视角；外部车身可按需显示作参考。</p>
+  <p class="hint">已接入五种真实外观GLB车型。选择后进入内舱设计；外观尺寸来自模型资料，内舱可用尺寸为估算值，施工前需实测。</p>
   <div class="library" id="vehicleCatalog">
     <div class="library-card"><b>🚐 厢式露营车</b>现代高顶露营车<div class="library-actions"><button class="secondary" data-vehicle="modern">选择车型</button><a href="https://mint.gg/free-3d-models/modern-camper-van" target="_blank" rel="noopener">模型详情</a></div></div>
     <div class="library-card"><b>🏕️ C 型房车</b>带额头床的房车<div class="library-actions"><button class="secondary" data-vehicle="classc">选择车型</button><a href="https://mint.gg/free-3d-models/class-c-motorhome" target="_blank" rel="noopener">模型详情</a></div></div>
@@ -304,11 +304,11 @@ const defaults={
 const palette=["#b78c62","#d6c2a6","#788c80","#a7b6bf","#c7a0a0","#e0d6c5"];
 let scene,camera,renderer,controls,raycaster,mouse,threeReady=false,dragging=false,dragItem=null,dragOffset=new THREE.Vector3(),modelCache=new Map();
 const vehicleModels={
- modern:{name:"现代高顶露营车（真实GLB模型）",url:"https://www.innerscene.com/api/library/generic-high-roof-campervan-2b3b391b/download",modelLength:6.025,modelWidth:2.5,modelHeight:2.773,L:6025,W:2500,H:2773,license:"CC0"},
- classc:{name:"C 型房车",url:"https://cdn.mint.gg/owned-artifacts/cadb174deebf448581ba29dab5d3579d737fb103bfd4301682597e9e5c787ef6",L:7500,W:2400,H:2100},
- offroad:{name:"越野露营车",url:"https://cdn.mint.gg/owned-artifacts/d93e18e8c5e1b766c077aeb319e3a6d0a0f1751feb51efbfb92491b5a61cd36a",L:6000,W:2200,H:1900},
- motorhome:{name:"巴士式房车",url:"https://cdn.mint.gg/owned-artifacts/9bf14d62853eb75fd6fe4ffd64e41705b122116f5efc15fa28703e2df90a082d",L:7500,W:2400,H:2100},
- electric:{name:"电动露营车",url:"https://cdn.mint.gg/owned-artifacts/09cf5e846477769c69742f0836025c20266110c238a89c7e1933c2280f03fd84",L:6000,W:2200,H:1900}
+ modern:{name:"B型高顶厢式露营车",url:"https://www.innerscene.com/api/library/generic-high-roof-campervan-2b3b391b/download",modelLength:6.025,modelWidth:2.5,modelHeight:2.773,L:5600,W:1900,H:1950,license:"CC0"},
+ classc:{name:"C型额头床房车",url:"https://www.innerscene.com/api/library/generic-class-c-motorhome-with-over-cab-bed-e03c6bf3/download",modelLength:7.519,modelWidth:2.529,modelHeight:3.140,L:7000,W:2100,H:2200,license:"CC0"},
+ offroad:{name:"越野露营车",url:"https://cdn.mint.gg/owned-artifacts/d93e18e8c5e1b766c077aeb319e3a6d0a0f1751feb51efbfb92491b5a61cd36a",modelLength:6.0,modelWidth:2.3,modelHeight:2.4,L:5500,W:1900,H:1850,license:"CC0"},
+ motorhome:{name:"A型巴士式大型房车",url:"https://www.innerscene.com/api/library/generic-class-a-motorhome-33f075ee/download",modelLength:9.715,modelWidth:2.98,modelHeight:3.411,L:9000,W:2400,H:2300,license:"CC0"},
+ electric:{name:"电动露营车",url:"https://cdn.mint.gg/owned-artifacts/09cf5e846477769c69742f0836025c20266110c238a89c7e1933c2280f03fd84",modelLength:6.0,modelWidth:2.2,modelHeight:2.1,L:5600,W:1900,H:1900,license:"CC0"}
 };
 let activeVehicleId=null,vehicleSceneRoot=null,vehicleTransparent=false;
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -1035,7 +1035,7 @@ async function loadVehicleExteriorGLB(id){
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   root.userData.isRealVehicleModel=true;
   vehicleSceneRoot=root;scene.add(root);
-  $("vehicleStatus").textContent=cfg.name+"：真实GLB车身已加载（CC0公共领域模型）。外形按模型原始比例等比缩放；家具编辑仍以左侧尺寸面板为准。该模型是通用车型，不代表某厂家具体年款或认证CAD。";
+  $("vehicleStatus").textContent=cfg.name+"：真实GLB外观已加载（CC0）。家具区按预设可用空间显示；外形尺寸来自模型资料，内部可用尺寸是设计估算值，请按实车复测。模型不是厂家认证CAD。";
   $("toggleVehicleShell").disabled=false;
   $("toggleVehicleShell").textContent="隐藏真实车身";
  }catch(err){
