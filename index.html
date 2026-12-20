@@ -704,7 +704,7 @@ function rebuild3D(){
   if(it.customModel&&modelCache.has(it.customModel)){obj=modelCache.get(it.customModel).clone(true);obj.userData.itemId=it.id;obj.scale.set(wScale(obj,it),hScale(obj,it),dScale(obj,it));}
   else obj=createFurniture(it);
   obj.position.set((it.x+it.w/2-state.L/2)/1000,.10+(it.z||0)/1000,(it.y+it.d/2-state.W/2)/1000);
-  obj.rotation.y=-it.rot*Math.PI/180;obj.userData.itemId=it.id;scene.add(obj);
+  obj.rotation.y=-it.rot*Math.PI/180;obj.userData.itemId=it.id;obj.userData.isFurnitureRoot=true;scene.add(obj);
   if(it.id===state.selected){const outline=new THREE.BoxHelper(obj,0x16734a);outline.userData.itemId=it.id;scene.add(outline)}
  }
 }
@@ -755,7 +755,7 @@ function on3dDown(e){
  pointerToNdc(e);
  const hits=raycaster.intersectObjects(scene.children,true);
  let hit=null,root=null;
- for(const h of hits){let p=h.object;while(p&&!p.userData?.itemId)p=p.parent;if(p){hit=h;root=p;break}}
+ for(const h of hits){let p=h.object;while(p&&!p.userData?.isFurnitureRoot)p=p.parent;if(p){hit=h;root=p;break}}
  if(!root)return;
  const it=state.items.find(x=>x.id===root.userData.itemId);if(!it)return;
  state.selected=it.id;dragItem=it;dragging=true;
@@ -772,12 +772,14 @@ function on3dMove(e){
  pointerToNdc(e);
  if(!raycaster.ray.intersectPlane(dragPlane,dragPoint))return;
  const wx=dragPoint.x+dragOffset.x,wz=dragPoint.z+dragOffset.z;
- const rx=clamp((wx+state.L/2000)*1000-dragItem.w/2,0,state.L-dragItem.w),ry=clamp((wz+state.W/2000)*1000-dragItem.d/2,0,state.W-dragItem.d);
- dragItem.x=Math.round(clamp(snapEnabled?Math.round(rx/50)*50:rx,0,state.L-dragItem.w));
- dragItem.y=Math.round(clamp(snapEnabled?Math.round(ry/50)*50:ry,0,state.W-dragItem.d));
+ const centerX=(wx+state.L/2000)*1000,centerY=(wz+state.W/2000)*1000,ext=rotatedHalfExtents(dragItem);
+ let rx=centerX-dragItem.w/2,ry=centerY-dragItem.d/2;
+ rx=clamp(snapEnabled?Math.round(rx/50)*50:rx,ext.x,Math.max(ext.x,state.L-ext.x)-dragItem.w);
+ ry=clamp(snapEnabled?Math.round(ry/50)*50:ry,ext.y,Math.max(ext.y,state.W-ext.y)-dragItem.d);
+ dragItem.x=Math.round(rx);dragItem.y=Math.round(ry);
  if(scene){
-  const obj=scene.children.find(o=>o.userData?.itemId===dragItem.id);
-  if(obj)obj.position.set((dragItem.x+dragItem.w/2-state.L/2)/1000,.08+(dragItem.z||0)/1000,(dragItem.y+dragItem.d/2-state.W/2)/1000);
+  const obj=scene.children.find(o=>o.userData?.isFurnitureRoot&&o.userData?.itemId===dragItem.id);
+  if(obj){obj.position.set((dragItem.x+dragItem.w/2-state.L/2)/1000,.10+(dragItem.z||0)/1000,(dragItem.y+dragItem.d/2-state.W/2)/1000);const helper=scene.children.find(o=>o.isLineSegments&&o.userData?.itemId===dragItem.id);if(helper)helper.update()}
  }
  draw2D();renderList();updateProperties(true);
 }
@@ -821,7 +823,7 @@ window.addEventListener("keydown",e=>{
  camera.position.add(move);controls.target.add(move);
 });
 
-const canvas=$("plan2d"),ctx=canvas.getContext("2d");let scale=1,offsetX=0,offsetY=0,activePointer=null,lastX=0,lastY=0;
+const canvas=$("plan2d"),ctx=canvas.getContext("2d");let scale=1,offsetX=0,offsetY=0,activePointer=null,dragLocalX=0,dragLocalY=0;
 function draw2D(){
  const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
  const cw=rect.width,ch=rect.height,pad=28;scale=Math.min((cw-pad*2)/state.L,(ch-pad*2)/state.W);const vw=state.L*scale,vh=state.W*scale;offsetX=(cw-vw)/2;offsetY=(ch-vh)/2;
@@ -855,10 +857,12 @@ function draw2D(){
  ctx.fillStyle="#526158";ctx.font="11px sans-serif";ctx.fillText(`${state.L} mm`,offsetX+vw/2-20,offsetY+vh+17);ctx.save();ctx.translate(offsetX-12,offsetY+vh/2);ctx.rotate(-Math.PI/2);ctx.fillText(`${state.W} mm`,0,0);ctx.restore();
 }
 function pointOnCanvas(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-function hitItem(p){for(let i=state.items.length-1;i>=0;i--){let it=state.items[i],x=offsetX+it.x*scale,y=offsetY+it.y*scale;if(p.x>=x&&p.x<=x+it.w*scale&&p.y>=y&&p.y<=y+it.d*scale)return it}return null}
-canvas.addEventListener("pointerdown",e=>{const p=pointOnCanvas(e),it=hitItem(p);if(it){state.selected=it.id;dragging=true;dragItem=it;activePointer=e.pointerId;lastX=p.x-it.x*scale;lastY=p.y-it.y*scale;canvas.setPointerCapture(e.pointerId);renderAll()}});
-canvas.addEventListener("pointermove",e=>{if(!dragging||!dragItem||e.pointerId!==activePointer)return;const p=pointOnCanvas(e),x=(p.x-lastX-offsetX)/scale,y=(p.y-lastY-offsetY)/scale;dragItem.x=clamp(snapEnabled?Math.round(x/50)*50:Math.round(x),0,state.L-dragItem.w);dragItem.y=clamp(snapEnabled?Math.round(y/50)*50:Math.round(y),0,state.W-dragItem.d);draw2D();updateProperties(false);if(threeReady)rebuild3D();});
-const finish2DDrag=()=>{dragging=false;dragItem=null;activePointer=null;checkSpace();autoSave()};
+function rotatedHalfExtents(it){const a=(Number(it.rot)||0)*Math.PI/180,c=Math.abs(Math.cos(a)),sn=Math.abs(Math.sin(a));return{x:(c*it.w+sn*it.d)/2,y:(sn*it.w+c*it.d)/2}}
+function hitItem(p){for(let i=state.items.length-1;i>=0;i--){const it=state.items[i],cx=offsetX+(it.x+it.w/2)*scale,cy=offsetY+(it.y+it.d/2)*scale,a=(Number(it.rot)||0)*Math.PI/180,dx=(p.x-cx)/scale,dy=(p.y-cy)/scale,lx=Math.cos(a)*dx+Math.sin(a)*dy,ly=-Math.sin(a)*dx+Math.cos(a)*dy;if(Math.abs(lx)<=it.w/2&&Math.abs(ly)<=it.d/2)return it}return null}
+function setItemCenterFromPointer(it,p,localX,localY){const a=(Number(it.rot)||0)*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),px=(p.x-offsetX)/scale,py=(p.y-offsetY)/scale,centerX=px-(c*localX-sn*localY),centerY=py-(sn*localX+c*localY),ext=rotatedHalfExtents(it);let x=centerX-it.w/2,y=centerY-it.d/2;x=clamp(snapEnabled?Math.round(x/50)*50:x,ext.x,Math.max(ext.x,state.L-ext.x)-it.w);y=clamp(snapEnabled?Math.round(y/50)*50:y,ext.y,Math.max(ext.y,state.W-ext.y)-it.d);it.x=Math.round(x);it.y=Math.round(y)}
+canvas.addEventListener("pointerdown",e=>{const p=pointOnCanvas(e),it=hitItem(p);if(it){state.selected=it.id;dragging=true;dragItem=it;activePointer=e.pointerId;const cx=offsetX+(it.x+it.w/2)*scale,cy=offsetY+(it.y+it.d/2)*scale,a=(Number(it.rot)||0)*Math.PI/180,dx=(p.x-cx)/scale,dy=(p.y-cy)/scale;dragLocalX=Math.cos(a)*dx+Math.sin(a)*dy;dragLocalY=-Math.sin(a)*dx+Math.cos(a)*dy;canvas.setPointerCapture(e.pointerId);renderAll()}});
+canvas.addEventListener("pointermove",e=>{if(!dragging||!dragItem||e.pointerId!==activePointer)return;setItemCenterFromPointer(dragItem,pointOnCanvas(e),dragLocalX,dragLocalY);draw2D();updateProperties(false);if(threeReady)rebuild3D()});
+const finish2DDrag=()=>{if(activePointer===null)return;dragging=false;dragItem=null;activePointer=null;checkSpace();autoSave()};
 canvas.addEventListener("pointerup",finish2DDrag);
 canvas.addEventListener("pointercancel",finish2DDrag);
 
